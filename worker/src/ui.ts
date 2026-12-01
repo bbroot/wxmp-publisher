@@ -313,7 +313,7 @@ export function renderConsole(): string {
     if (code === 40164) return '发布失败：服务器 IP 不在公众号白名单里，请先把服务器出口 IP 加到公众号后台的 IP 白名单。';
     if (code === 40001) return '发布失败：微信凭证无效或已过期，请检查 AppID / AppSecret。';
     if (code === 40113) return '发布失败：封面格式不支持，请换成 JPG 或 PNG。';
-    if (code === 40007) return '发布失败：封面已失效，请重新选择图片。';
+    if (code === 40007) return '发布失败：封面 media_id 无效。请重新上传封面后再发布（封面必须使用永久素材）。';
     if (res && res.error && res.error.message) return '发布失败：' + res.error.message;
     return '发布失败，请稍后重试。';
   }

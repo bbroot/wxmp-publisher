@@ -85,12 +85,32 @@ export async function dispatch(config: Config, request: RelayRequest): Promise<u
         ? requireString(payload.contentType, 'payload.contentType')
         : 'image/png';
       const bytes = decodeBase64(payload.dataBase64);
-      return uploadMedia(config, appId, appSecret, filename, contentType, bytes);
+      // 封面必须是永久素材（material/add_material）；正文图片用临时素材即可。
+      return uploadMedia(
+        config,
+        appId,
+        appSecret,
+        filename,
+        contentType,
+        bytes,
+        action === 'weixin.uploadCover',
+      );
     }
 
     case 'weixin.draftAdd': {
       const articles = parseArticles(payload.articles);
-      return callApi(config, appId, appSecret, '/cgi-bin/draft/add', { articles });
+      // 微信接口要求蛇形字段名；内部契约的驼峰字段必须在这里转换。
+      const wechatArticles = articles.map((article) => ({
+        title: article.title,
+        author: article.author,
+        digest: article.digest,
+        content: article.content,
+        content_source_url: article.contentSourceUrl,
+        thumb_media_id: article.coverMediaId,
+        need_open_comment: article.needOpenComment,
+        only_fans_can_comment: article.onlyFansCanComment,
+      }));
+      return callApi(config, appId, appSecret, '/cgi-bin/draft/add', { articles: wechatArticles });
     }
 
     case 'weixin.draftBatchGet': {

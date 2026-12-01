@@ -124,6 +124,7 @@ export async function uploadMedia(
   filename: string,
   contentType: string,
   bytes: Uint8Array,
+  permanent = false,
 ): Promise<UploadedMedia> {
   if (config.mock) {
     return {
@@ -146,7 +147,11 @@ export async function uploadMedia(
   const tail = Buffer.from(`\r\n--${boundary}--\r\n`, 'utf8');
   const body = Buffer.concat([head, Buffer.from(bytes), tail]);
 
-  const url = new URL('/cgi-bin/media/upload', config.wechatBase);
+  // 草稿封面 thumb_media_id 只接受永久素材；临时素材（3 天有效）会报 40007。
+  const url = new URL(
+    permanent ? '/cgi-bin/material/add_material' : '/cgi-bin/media/upload',
+    config.wechatBase,
+  );
   url.searchParams.set('access_token', token);
   url.searchParams.set('type', 'image');
 
