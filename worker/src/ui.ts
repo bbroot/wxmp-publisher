@@ -230,7 +230,7 @@ export function renderConsole(): string {
 <main class="layout">
   <section class="card">
     <h2>发布默认参数</h2>
-    <p class="hint">这些值会作为 Agent 调用 publish_draft 时的默认值，保存后立即生效。</p>
+    <p class="hint">这些值会覆盖 Agent 调用 publish_draft 时的对应参数，保存后立即生效。注意：参数按账户保存，必须与 Agent 使用的 API Key 属于同一个账户。</p>
     <label>默认作者<input id="prefAuthor" maxlength="16" placeholder="例如：编辑部（最多 16 字）" /></label>
     <label>阅读原文链接<input id="prefSource" placeholder="https://...（选填，最多 1KB）" /></label>
     <div class="options">
