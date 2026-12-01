@@ -179,10 +179,21 @@ const MODALS = `
 
       <h3>三、给 Agent 使用</h3>
       <p>MCP 地址：<code id="helpMcp"></code>；用 API Key 作为 Bearer 令牌连接，或走 OAuth 授权。</p>
-      <p>工具：<code>upload_cover</code> 上传封面、<code>publish_draft</code> 写入草稿、<code>validate_account</code> 检查配置、<code>list_drafts</code> 查询草稿。</p>
-      <p class="note">微信官方草稿接口不支持「声明原创」。如需原创，请到公众号草稿箱手动勾选。</p>
+      <p>覆盖草稿箱、发表、永久素材、留言管理，例如 <code>delete_draft</code> 删除草稿、<code>submit_publish</code> 提交发表、<code>list_materials</code> 查素材、<code>list_comments</code> 看留言。完整清单见项目 README。</p>
 
-      <h3>四、常见问题</h3>
+      <h3>四、限制说明</h3>
+      <ul>
+        <li><b>发表是异步的</b>：<code>submit_publish</code> 成功只是提交任务，需用 <code>get_publish_status</code> 轮询到 0 才是真发出。</li>
+        <li><b>接口权限</b>：发表和留言管理仅企业主体已认证公众号可用，个人号会报 48001 / 88000。</li>
+        <li><b>原创声明</b>：微信接口不支持自动声明原创，需到公众号草稿箱手动勾选。</li>
+        <li><b>素材二进制</b>：<code>get_material</code> 取图片时返回二进制，MCP 可能无法以 JSON 展示。</li>
+        <li><b>ID 不要混用</b>：草稿 media_id 与素材 media_id 是两套 ID；草稿被打开或编辑后 media_id 会失效。</li>
+        <li><b>封面必须永久素材</b>：临时素材作封面会报 40007。</li>
+        <li><b>字段长度</b>：标题 ≤32 字、作者 ≤16 字、摘要 ≤120 字、原文链接 ≤1KB、正文 &lt;2 万字符且 &lt;1MB。</li>
+        <li><b>留言数量</b>：<code>list_comments</code> 的 count 必须小于 50。</li>
+      </ul>
+
+      <h3>五、常见问题</h3>
       <ul>
         <li><b>40164</b>：Relay 服务器 IP 没加进公众号白名单。</li>
         <li><b>40113</b>：封面只支持 JPG / PNG。</li>

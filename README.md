@@ -374,6 +374,17 @@ https://<你的worker域名>/mcp
 
 > 所有字段使用微信官方的蛇形命名（如 `media_id`、`msg_data_id`、`user_comment_id`）。删除类操作不可撤销，Agent 应在确认后再调用。
 
+### 限制说明
+
+1. **发表是异步的**：`submit_publish` 返回成功只代表任务提交成功，必须用 `get_publish_status` 轮询到 `publish_status = 0` 才算真正发出。`2` 原创失败、`3` 常规失败、`4` 平台审核不通过。
+2. **部分接口需要企业主体已认证公众号**：发表管理（`submit_publish` 等）和留言管理（`list_comments` 等）仅企业主体已认证公众号可调用，个人主体或未认证账号会报 `48001 api unauthorized` 或 `88000 without comment privilege`。
+3. **原创声明不能通过 API 设置**：微信官方 `draft/add` 没有原创字段，原创只能在公众号后台的草稿箱里手动勾选。首页的「原创声明提醒」只是让 Agent 在发布后提示你。
+4. **`get_material` 可能返回二进制**：图片类永久素材返回二进制流，MCP 工具无法以 JSON 展示；素材列表和 media_id 可正常使用。
+5. **草稿 media_id 与素材 media_id 是两套 ID**：不要混用；草稿被后台打开、编辑或删除后，其 media_id 会立即失效。
+6. **封面必须用永久素材**：草稿封面的 `thumb_media_id` 必须来自 `material/add_material`，临时素材会报 `40007 invalid media_id`。
+7. **字段长度限制**：标题 ≤32 字、作者 ≤16 字、摘要 ≤120 字、原文链接 ≤1KB、正文 <2 万字符且 <1MB。
+8. **留言数量限制**：`list_comments` 的 `count` 必须小于 50。
+
 ### 鉴权方式
 
 - **方式一：API Key**（简单）

@@ -91,7 +91,7 @@ const TOOLS = [
   },
   {
     name: 'submit_publish',
-    description: '提交草稿到发表流程，返回 publish_id。注意：提交成功不等于发表完成，必须用 get_publish_status 轮询。',
+    description: '提交草稿到发表流程，返回 publish_id。提交成功不等于发表完成，必须用 get_publish_status 轮询到 0。仅企业主体已认证公众号可用。',
     inputSchema: { type: 'object', properties: { media_id: { type: 'string', description: '草稿 media_id' } }, required: ['media_id'] },
   },
   {
@@ -111,7 +111,7 @@ const TOOLS = [
   },
   {
     name: 'delete_published',
-    description: '删除已发表的文章。index 从 1 开始，不传默认删除第一篇；此操作不可撤销。',
+    description: '删除已发表的文章。index 从 1 开始，不传默认删除第一篇；不可撤销。仅企业主体已认证公众号可用。',
     inputSchema: { type: 'object', properties: { article_id: { type: 'string' }, index: { type: 'number' } }, required: ['article_id'] },
   },
   {
@@ -151,37 +151,37 @@ const TOOLS = [
   },
   {
     name: 'reply_comment',
-    description: '回复留言。',
+    description: '回复留言。仅企业主体已认证公众号可用。',
     inputSchema: { type: 'object', properties: { msg_data_id: { type: 'number' }, index: { type: 'number' }, user_comment_id: { type: 'number' }, content: { type: 'string' } }, required: ['msg_data_id', 'user_comment_id', 'content'] },
   },
   {
     name: 'delete_comment_reply',
-    description: '删除留言的回复。',
+    description: '删除留言的回复。仅企业主体已认证公众号可用。',
     inputSchema: { type: 'object', properties: { msg_data_id: { type: 'number' }, index: { type: 'number' }, user_comment_id: { type: 'number' } }, required: ['msg_data_id', 'user_comment_id'] },
   },
   {
     name: 'delete_comment',
-    description: '删除留言。此操作不可撤销。',
+    description: '删除留言。不可撤销。仅企业主体已认证公众号可用。',
     inputSchema: { type: 'object', properties: { msg_data_id: { type: 'number' }, index: { type: 'number' }, user_comment_id: { type: 'number' } }, required: ['msg_data_id', 'user_comment_id'] },
   },
   {
     name: 'mark_comment_elect',
-    description: '将留言标记为精选。',
+    description: '将留言标记为精选。仅企业主体已认证公众号可用。',
     inputSchema: { type: 'object', properties: { msg_data_id: { type: 'number' }, index: { type: 'number' }, user_comment_id: { type: 'number' } }, required: ['msg_data_id', 'user_comment_id'] },
   },
   {
     name: 'unmark_comment_elect',
-    description: '取消留言精选。',
+    description: '取消留言精选。仅企业主体已认证公众号可用。',
     inputSchema: { type: 'object', properties: { msg_data_id: { type: 'number' }, index: { type: 'number' }, user_comment_id: { type: 'number' } }, required: ['msg_data_id', 'user_comment_id'] },
   },
   {
     name: 'open_comments',
-    description: '打开已群发文章的评论。',
+    description: '打开已群发文章的评论。仅企业主体已认证公众号可用。',
     inputSchema: { type: 'object', properties: { msg_data_id: { type: 'number' }, index: { type: 'number' } }, required: ['msg_data_id'] },
   },
   {
     name: 'close_comments',
-    description: '关闭已群发文章的评论。',
+    description: '关闭已群发文章的评论。仅企业主体已认证公众号可用。',
     inputSchema: { type: 'object', properties: { msg_data_id: { type: 'number' }, index: { type: 'number' } }, required: ['msg_data_id'] },
   },
 ];
