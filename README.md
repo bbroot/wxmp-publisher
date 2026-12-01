@@ -85,7 +85,8 @@ npx wrangler deploy
 
 - 一台有**固定公网 IP** 的服务器，系统 Ubuntu 22.04/24.04
 - 出网能访问 `api.weixin.qq.com`
-- 把服务器公网 IP 加入公众号后台「设置与开发 → 基本配置 → IP 白名单」
+- 把服务器公网 IP 加入**微信开发者平台**「公众号 → 基础信息 → 开发密钥 → API IP 白名单」
+  - 注意：2025-12-01 起开发配置已从 `mp.weixin.qq.com` 迁移到 `developers.weixin.qq.com/platform`，旧后台的「设置与开发 → 开发接口管理」已停用
   - 在服务器上执行 `curl ifconfig.me` 可查看真实出口 IP
 
 ### 2. 配置域名
@@ -172,12 +173,16 @@ pm2 save && pm2 startup
 
 ## 普通用户怎么用
 
-1. 打开 Worker 控制台
-2. 点「注册账户」，填写公众号 AppID / AppSecret
+1. 先在**微信开发者平台**获取凭证（旧公众号后台已不再提供）：
+   - 打开 `https://developers.weixin.qq.com/platform/`，用公众号**管理员**微信扫码登录（普通运营者看不到业务）
+   - 「我的业务与服务」→ 选择公众号 → 「基础信息」里复制 **AppID**
+   - 「基础信息 → 开发密钥」→ 点「启用」或「重置」→ 管理员扫码 → 显示一次 32 位 **AppSecret**，立即复制保存
+   - 重置 AppSecret 会立即作废旧密钥，其他正在使用它的系统要同步更新
+2. 打开 Worker 控制台，点「注册账户」，填写 AppID / AppSecret
    - 凭证用 AES-GCM 加密后存在 D1，不会返回给前端
    - 得到 **账户 ID + API Key**（API Key 只显示一次）
 3. 点「设置」填入账户 ID 和 API Key
-4. 把公众号后台的 IP 白名单加上 relay 服务器的公网 IP
+4. 在同一个「开发密钥」页面把 relay 服务器的公网 IP 加入 **API IP 白名单**
 5. 之后可以在网页上写文章发布，也可以把账户 ID + API Key 给 Agent 使用
 
 ## Agent 接入
