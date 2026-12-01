@@ -24,6 +24,14 @@ api.weixin.qq.com
 - `relay/`：极简微信 API 中继，部署在有固定公网 IP 的服务器上（宝塔 / 普通 Linux 均可）
 - `shared/`：两端共用的 API 契约
 
+## 另一个版本：单机整合版
+
+如果你**只需要一台固定 IP 服务器**、不想维护 Cloudflare Worker + D1 + 独立 relay，可以用功能等价的单机版：
+
+**https://github.com/bbroot/wxmp-publisher-server**
+
+它把网页控制台、MCP、OAuth、账户管理、管理后台和微信 API 调用全放在一个 Node.js 进程里，数据存 `data/store.json`，用宝塔 Node 项目 + Nginx 反代即可。两个版本的 MCP 工具、OAuth 流程、界面和 API 契约一致，按需选择。
+
 ---
 
 ## 一、部署 Worker（三条路径，选一条即可）
