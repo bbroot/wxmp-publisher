@@ -282,13 +282,13 @@ pm2 save && pm2 startup
 3. 点「设置」填入账户 ID 和 API Key
 4. 在**首页**配置「发布默认参数」：默认作者、阅读原文链接、评论开关、原创提醒。这些值保存在服务端，Agent 调用 `publish_draft` 时会自动套用
 5. 在同一个「开发密钥」页面把 relay 服务器的公网 IP 加入 **API IP 白名单**
-6. 手动写文章请点右上角「**写文章**」进入独立页面（`/write`）；日常使用推荐直接把账户 ID + API Key 给 Agent
+6. 把账户 ID + API Key 交给 Agent，由 Agent 通过 MCP 写文章并推送草稿箱（本项目专注 Agent 场景，不提供手动文章编辑器）
 
 ### 微信 draft/add 实际支持的字段
 
 `title`（≤32 字）、`author`（≤16 字）、`digest`（≤120 字）、`content`（HTML，<2 万字符且 <1MB）、`content_source_url`（≤1KB）、`thumb_media_id`（永久素材封面）、`need_open_comment`（0/1）、`only_fans_can_comment`（0/1）、`article_type`（news/newspic）、`image_info`、`cover_info`、`product_info`。
 
-> **注意：官方接口没有「原创声明」字段。** 原创只能在公众号后台手动勾选。首页的「原创声明提醒」只会在写文章页提示你发布后去后台勾选，不会自动设置。
+> **注意：官方接口没有「原创声明」字段。** 原创只能在公众号后台手动勾选。首页的「原创声明提醒」只是让 Agent 在发布后提醒你去后台勾选，不会自动设置。
 
 ---
 

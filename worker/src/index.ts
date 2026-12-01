@@ -152,8 +152,8 @@ export default {
       return json({ ok: true, data: { service: 'wxmp-publisher', version: '1.0.0' } });
     }
 
-    if (method === 'GET' && (path === '/' || path === '/console' || path === '/write')) {
-      return new Response(renderConsole(path === '/write' ? 'write' : 'home'), {
+    if (method === 'GET' && (path === '/' || path === '/console')) {
+      return new Response(renderConsole(), {
         headers: { 'Content-Type': 'text/html; charset=utf-8' },
       });
     }
