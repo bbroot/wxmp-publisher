@@ -489,6 +489,7 @@ tbody tr:hover { background: #fafbfc; }
   background: #fff; border-radius: 50%; transition: .2s; }
 .toggle input:checked + .slider { background: var(--primary); }
 .toggle input:checked + .slider:before { transform: translateX(20px); }
+.form-grid { max-width: 360px; }
 .info-card { background: #f7f9fb; border: 1px solid var(--line); border-radius: 8px; padding: 14px;
   font-size: 12px; color: #4e535b; }
 .login-card { max-width: 420px; margin: 60px auto; }
@@ -615,10 +616,15 @@ export function renderAdmin(): string {
           <button id="saveSetting" class="primary">保存设置</button>
         </div>
         <div class="card">
-          <h3>管理员口令</h3>
-          <p class="hint" style="margin:0 0 12px">通过 Cloudflare 密钥管理，页面无法直接修改：</p>
-          <pre class="endpoint">wrangler secret put ADMIN_TOKEN</pre>
-          <p class="hint" style="margin:12px 0 0">修改后需要重新登录后台。</p>
+          <h3>修改管理员口令</h3>
+          <p class="hint">新口令至少 8 位，会以哈希形式保存在数据库中。</p>
+          <div class="form-grid">
+            <label>当前口令<input id="curPwd" type="password" placeholder="当前正在使用的口令" autocomplete="off" /></label>
+            <label>新口令<input id="newPwd" type="password" placeholder="至少 8 位" autocomplete="off" /></label>
+            <label>确认新口令<input id="newPwd2" type="password" placeholder="再输入一次" autocomplete="off" /></label>
+          </div>
+          <button id="changePwd" class="primary">修改口令</button>
+          <p class="hint" style="margin:14px 0 0">设置成功后会自动以自定义口令为准，内置的 ADMIN_TOKEN 密钥立即失效。后续也可用 <code>wrangler secret delete ADMIN_TOKEN</code> 清理掉它。</p>
         </div>
       </section>
     </div>
@@ -831,6 +837,21 @@ export function renderAdmin(): string {
       if (!res.ok) { toast(res.error ? res.error.message : '保存失败', true); return; }
       toast('设置已保存');
       refresh();
+    }).catch(function () { toast('网络异常', true); });
+  };
+  $('changePwd').onclick = function () {
+    var current = $('curPwd').value.trim();
+    var next = $('newPwd').value.trim();
+    var again = $('newPwd2').value.trim();
+    if (!current || !next) { toast('请填写当前口令和新口令', true); return; }
+    if (next.length < 8) { toast('新口令至少 8 位', true); return; }
+    if (next !== again) { toast('两次输入的新口令不一致', true); return; }
+    api('/api/admin/password', 'POST', { currentPassword: current, newPassword: next }).then(function (res) {
+      if (!res.ok) { toast(res.error ? res.error.message : '修改失败', true); return; }
+      token = next;
+      sessionStorage.setItem(TOKEN_KEY, token);
+      $('curPwd').value = ''; $('newPwd').value = ''; $('newPwd2').value = '';
+      toast('管理员口令已修改');
     }).catch(function () { toast('网络异常', true); });
   };
   $('copyKey').onclick = function () {

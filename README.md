@@ -305,7 +305,8 @@ pm2 save && pm2 startup
 
 说明：
 
-- 管理员口令通过 `wrangler secret put ADMIN_TOKEN` 设置；未设置时后台不可用
+- 初始口令通过 `wrangler secret put ADMIN_TOKEN` 设置；登录后可在「系统设置 → 修改管理员口令」改成自定义口令（至少 8 位，哈希存 D1）
+- 一旦设置了自定义口令，就以数据库里的为准，内置 `ADMIN_TOKEN` 立即失效；也可执行 `wrangler secret delete ADMIN_TOKEN` 清理
 - 原有的 `ADMIN_CODE` 邀请码仍然生效，作为注册时的第二道校验
 - 注册开放状态与邀请码是「与」的关系：两者都通过才能注册
 - 后台只做账户管理，不展示用户的 AppSecret（凭证加密存储，不可解密查看）

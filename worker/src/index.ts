@@ -109,22 +109,45 @@ async function prefsEndpoint(request: Request, env: Env): Promise<Response> {
   return json({ ok: true, data: prefs });
 }
 
-function isAdmin(request: Request, env: Env): boolean {
-  if (!env.ADMIN_TOKEN) return false;
+async function verifyAdminCredential(env: Env, value: string): Promise<boolean> {
+  // 一旦用户在后台设置了自定义口令，就以数据库里的为准，不再认内置密钥
+  const stored = await getSetting(env.DB, 'admin_password_hash', '');
+  if (stored) return constantEqual(await sha256Base64Url(value), stored);
+  return !!env.ADMIN_TOKEN && constantEqual(value, env.ADMIN_TOKEN);
+}
+
+async function isAdmin(request: Request, env: Env): Promise<boolean> {
   const header = request.headers.get('authorization') ?? '';
   const match = /^Bearer\s+(.+)$/i.exec(header.trim());
-  return match !== null && constantEqual(match[1], env.ADMIN_TOKEN);
+  if (match === null) return false;
+  return verifyAdminCredential(env, match[1]);
 }
 
 async function adminEndpoint(request: Request, env: Env, action: string): Promise<Response> {
-  if (!env.ADMIN_TOKEN) {
-    return json(
-      { ok: false, error: { code: 'INTERNAL', message: 'ADMIN_TOKEN is not configured' } },
-      503,
-    );
-  }
-  if (!isAdmin(request, env)) {
+  if (!(await isAdmin(request, env))) {
     return json({ ok: false, error: { code: 'UNAUTHORIZED', message: 'invalid admin token' } }, 401);
+  }
+
+  if (action === 'password' && request.method === 'POST') {
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return json({ ok: false, error: { code: 'BAD_REQUEST', message: 'invalid JSON' } }, 400);
+    }
+    const current = text(body.currentPassword);
+    const next = text(body.newPassword);
+    if (!(await verifyAdminCredential(env, current))) {
+      return json({ ok: false, error: { code: 'UNAUTHORIZED', message: 'current password is incorrect' } }, 401);
+    }
+    if (next.length < 8) {
+      return json(
+        { ok: false, error: { code: 'BAD_REQUEST', message: 'new password must be at least 8 characters' } },
+        400,
+      );
+    }
+    await setSetting(env.DB, 'admin_password_hash', await sha256Base64Url(next));
+    return json({ ok: true, data: { updated: true } });
   }
 
   if (action === 'accounts' && request.method === 'GET') {
