@@ -93,6 +93,26 @@ button { font: inherit; cursor: pointer; border-radius: 8px; padding: 10px 20px;
   .topbar { padding: 0 16px; }
   .grid2 { grid-template-columns: 1fr; gap: 0; }
 }
+@media (max-width: 600px) {
+  .topbar { height: auto; padding: 10px 14px; flex-wrap: wrap; gap: 8px; }
+  .brand p { display: none; }
+  .brand h1 { font-size: 15px; }
+  .mark { width: 32px; height: 32px; font-size: 14px; }
+  .top-actions { width: 100%; }
+  .top-actions button { flex: 1; padding: 8px 4px; font-size: 12px; }
+  .layout { padding: 0 12px; margin: 12px auto 24px; gap: 14px; }
+  .card { padding: 16px; border-radius: 10px; }
+  .card h2 { font-size: 15px; margin-bottom: 16px; }
+  textarea { min-height: 180px; }
+  .cover { flex-wrap: wrap; gap: 10px; padding: 14px; }
+  #coverName { flex-basis: 100%; }
+  .options { flex-wrap: wrap; gap: 12px; }
+  input, textarea, select { font-size: 16px !important; }
+  .toast { bottom: 18px; max-width: calc(100vw - 32px); width: max-content; }
+  .modal-card { padding: 18px !important; max-width: calc(100vw - 24px) !important; }
+  .help { max-height: 76vh; }
+  .modal-actions button { flex: 1; }
+}
 `;
 
 export function renderConsole(): string {
@@ -110,7 +130,7 @@ export function renderConsole(): string {
     <span class="mark">发</span>
     <div><h1>公众号发布助手</h1><p>写好文章，一键送入草稿箱</p></div>
   </div>
-  <div style="display:flex;gap:8px">
+  <div class="top-actions" style="display:flex;gap:8px">
     <button id="helpBtn" class="ghost">使用说明</button>
     <button id="accountBtn" class="ghost">注册账户</button>
     <button id="settingsBtn" class="ghost">设置</button>
