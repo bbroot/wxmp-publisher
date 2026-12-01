@@ -205,6 +205,16 @@ export function renderConsole(): string {
   <div class="card modal-card" style="width:640px;max-width:calc(100vw - 40px)">
     <h2>使用说明</h2>
     <div class="help">
+      <h3>零、获取公众号 AppID 和 AppSecret</h3>
+      <ol>
+        <li>打开微信公众平台 <code>mp.weixin.qq.com</code>，用公众号管理员微信扫码登录。</li>
+        <li>左侧菜单进入「设置与开发 → 基本配置」（部分账号显示为「开发 → 基本配置」）。</li>
+        <li>在「公众号开发信息」区域可以看到 <b>开发者ID（AppID）</b>。</li>
+        <li><b>开发者密码（AppSecret）</b> 如果之前没生成过，点旁边的「重置」或「生成」，用管理员微信扫码确认后即可看到。</li>
+        <li>AppSecret 只完整显示一次，请立即复制保存；忘记只能重新重置。</li>
+      </ol>
+      <p class="note">草稿箱和发布接口通常需要公众号完成微信认证；如果报 48001 api unauthorized，说明账号没有该接口权限。AppSecret 相当于账号密码，不要泄露给任何人。</p>
+
       <h3>一、第一次使用</h3>
       <ol>
         <li>点右上角「注册账户」，填写公众号的 AppID 和 AppSecret。凭证加密保存在服务器，只用于代替你调用微信接口。</li>
