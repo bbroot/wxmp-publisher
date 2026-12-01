@@ -57,11 +57,13 @@ button { font: inherit; cursor: pointer; border-radius: 8px; padding: 10px 20px;
 .primary:disabled { opacity: .5; cursor: default; }
 .ghost { background: #fff; border-color: var(--line); color: #4e535b; }
 .ghost:hover { border-color: var(--primary); color: var(--primary); }
-.copy-row { display: flex; gap: 8px; margin: 7px 0 16px; }
-.copy-row input { flex: 1; min-width: 0; margin: 0 !important; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; }
-.copy-btn { padding: 0 12px; background: #fff; border: 1px solid var(--line); border-radius: 8px;
-  color: #4e535b; font-size: 12px; cursor: pointer; white-space: nowrap; }
-.copy-btn:hover { border-color: var(--primary); color: var(--primary); }
+.agent-input { width: 100%; margin: 7px 0 16px !important; padding: 9px 10px; border: 1px solid var(--line);
+  border-radius: 8px; background: #fbfcfd; color: #4e535b;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; }
+.wide { width: 100%; margin-top: 4px; }
+.agent-prompt { width: 100%; min-height: 150px; margin: 0; padding: 11px 12px; border: 1px solid var(--line);
+  border-radius: 8px; background: #fbfcfd; color: #4e535b; font-size: 12px; line-height: 1.7;
+  resize: vertical; font-family: inherit; }
 .toast {
   position: fixed; left: 50%; bottom: 32px; transform: translate(-50%, 20px);
   background: #1f2329; color: #fff; padding: 11px 20px; border-radius: 8px; font-size: 13px;
@@ -146,25 +148,20 @@ export function renderConsole(): string {
   <aside>
     <div class="card">
       <h2>给 Agent 用</h2>
-      <p class="hint" style="margin:0 0 14px">复制这三项给 Agent 即可接入</p>
+      <p class="hint" style="margin:0 0 14px">这三项是 Agent 接入所需的信息</p>
 
       <label>MCP 地址</label>
-      <div class="copy-row">
-        <input id="agentUrl" readonly />
-        <button class="copy-btn" data-copy="agentUrl">复制</button>
-      </div>
-
+      <input id="agentUrl" class="agent-input" readonly />
       <label>账户 ID</label>
-      <div class="copy-row">
-        <input id="agentAccount" readonly />
-        <button class="copy-btn" data-copy="agentAccount">复制</button>
-      </div>
-
+      <input id="agentAccount" class="agent-input" readonly />
       <label>API Key</label>
-      <div class="copy-row">
-        <input id="agentKey" readonly />
-        <button class="copy-btn" data-copy="agentKey">复制</button>
-      </div>
+      <input id="agentKey" class="agent-input" readonly />
+
+      <button id="copyAll" class="primary wide">一键复制三项</button>
+
+      <h3 style="font-size:14px;margin:24px 0 8px">给 Agent 的话</h3>
+      <textarea id="agentPrompt" class="agent-prompt" readonly></textarea>
+      <button id="copyPrompt" class="ghost wide">复制这段话</button>
 
       <p class="hint" style="margin:16px 0 0">还没有账户？点右上角「注册账户」。Agent 也支持 OAuth 授权连接。</p>
     </div>
@@ -284,25 +281,45 @@ export function renderConsole(): string {
     localStorage.setItem(KEY, JSON.stringify(cfg));
   }
   function syncAgentPanel() {
-    $('agentUrl').value = location.origin + '/mcp';
-    $('agentAccount').value = cfg.account || '';
-    $('agentKey').value = cfg.key || '';
+    var url = location.origin + '/mcp';
+    var account = cfg.account || '';
+    var key = cfg.key || '';
+    $('agentUrl').value = url;
+    $('agentAccount').value = account;
+    $('agentKey').value = key;
+    $('agentPrompt').value =
+      '请帮我连接微信公众号草稿发布服务。\\n\\n' +
+      'MCP 服务地址：' + url + '\\n' +
+      '账户 ID：' + account + '\\n' +
+      'API Key：' + key + '\\n\\n' +
+      '请先用以上信息连接 MCP 服务并验证是否可用。' +
+      '之后我让你写文章时，直接调用 publish_draft 把文章推送到公众号草稿箱；' +
+      '如果需要封面，先调用 upload_cover 上传。';
   }
 
-  var copyButtons = document.querySelectorAll('.copy-btn');
-  for (var i = 0; i < copyButtons.length; i++) {
-    copyButtons[i].onclick = function () {
-      var el = $(this.getAttribute('data-copy'));
-      if (!el || !el.value) { toast('请先注册账户并填写设置', true); return; }
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(el.value).then(function () { toast('已复制'); });
-      } else {
-        el.select();
-        document.execCommand('copy');
-        toast('已复制');
-      }
-    };
+  function copyText(text) {
+    if (!text) { toast('请先注册账户并填写设置', true); return; }
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(function () { toast('已复制'); });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      toast('已复制');
+    }
   }
+
+  $('copyAll').onclick = function () {
+    copyText(
+      'MCP 地址：' + $('agentUrl').value + '\\n' +
+      '账户 ID：' + $('agentAccount').value + '\\n' +
+      'API Key：' + $('agentKey').value
+    );
+  };
+  $('copyPrompt').onclick = function () { copyText($('agentPrompt').value); };
 
   var toastTimer = null;
   function toast(msg, isErr) {
