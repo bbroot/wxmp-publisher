@@ -76,6 +76,15 @@ button { font: inherit; cursor: pointer; border-radius: 8px; padding: 10px 20px;
 .endpoint { background: #f5f7fa; border: 1px solid var(--line); border-radius: 6px; padding: 10px;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px;
   white-space: pre-wrap; word-break: break-all; margin: 0; }
+.help { max-height: 70vh; overflow-y: auto; padding-right: 6px; }
+.help h3 { font-size: 14px; margin: 22px 0 8px; color: var(--text); }
+.help h3:first-child { margin-top: 0; }
+.help p, .help li { color: #4e535b; font-size: 13px; line-height: 1.8; }
+.help ol, .help ul { margin: 6px 0; padding-left: 22px; }
+.help code { background: #f5f7fa; border: 1px solid var(--line); border-radius: 4px;
+  padding: 1px 6px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px;
+  word-break: break-all; }
+.help .note { background: #fff8e6; color: #8a6100; padding: 10px 12px; border-radius: 6px; font-size: 12px; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
 @media (max-width: 820px) {
   .layout { grid-template-columns: 1fr; margin-top: 16px; }
@@ -100,6 +109,7 @@ export function renderConsole(): string {
     <div><h1>公众号发布助手</h1><p>写好文章，一键送入草稿箱</p></div>
   </div>
   <div style="display:flex;gap:8px">
+    <button id="helpBtn" class="ghost">使用说明</button>
     <button id="accountBtn" class="ghost">注册账户</button>
     <button id="settingsBtn" class="ghost">设置</button>
   </div>
@@ -188,6 +198,49 @@ export function renderConsole(): string {
       <button id="resultCopy" class="ghost">复制</button>
       <button id="resultDone" class="primary">完成</button>
     </div>
+  </div>
+</div>
+
+<div class="modal" id="helpModal" hidden>
+  <div class="card modal-card" style="width:640px;max-width:calc(100vw - 40px)">
+    <h2>使用说明</h2>
+    <div class="help">
+      <h3>一、第一次使用</h3>
+      <ol>
+        <li>点右上角「注册账户」，填写公众号的 AppID 和 AppSecret。凭证加密保存在服务器，只用于代替你调用微信接口。</li>
+        <li>注册成功后会显示 <b>账户 ID</b> 和 <b>API Key</b>。API Key 只显示一次，请立即复制保存。</li>
+        <li>点「设置」，把账户 ID 和 API Key 填进去。Relay 地址留空表示使用服务器默认的中继；如果你自建了中继，也可以填自己的地址。</li>
+      </ol>
+      <p class="note">纯 Agent 场景下不需要在网页上发布，只要把账户 ID + API Key 交给 Agent 即可。</p>
+
+      <h3>二、公众号白名单（必须做）</h3>
+      <p>微信要求服务端接口必须来自固定 IP。请把 Relay 服务器的公网 IP 加进公众号后台「设置与开发 → 基本配置 → IP 白名单」。未配置时发布会报 40164。</p>
+
+      <h3>三、在网页上发布文章</h3>
+      <ol>
+        <li>填写标题和正文，作者、摘要选填。</li>
+        <li>上传封面图，仅支持 JPG / PNG，封面必填。</li>
+        <li>点「发布到草稿箱」，成功后到公众号后台的草稿箱查看。</li>
+      </ol>
+      <p>文章不会直接群发，只写入草稿箱，你可以在公众号里预览、修改后再发送。</p>
+
+      <h3>四、给 Agent 使用</h3>
+      <p>MCP 服务地址：<code id="helpMcp"></code></p>
+      <p>方式一：用 API Key 作为 Bearer 令牌直接连接：</p>
+      <pre class="endpoint">Authorization: Bearer 你的API Key</pre>
+      <p>方式二：支持 OAuth 的 Agent 会跳转到授权页，输入账户 ID 和 API Key 完成授权。</p>
+      <p>可用工具：<code>upload_cover</code> 上传封面、<code>publish_draft</code> 写入草稿、<code>validate_account</code> 检查配置、<code>list_drafts</code> 查询草稿。</p>
+      <p>OAuth 端点：<code>/.well-known/oauth-authorization-server</code>、<code>/oauth/register</code>、<code>/oauth/authorize</code>、<code>/oauth/token</code></p>
+
+      <h3>五、常见问题</h3>
+      <ul>
+        <li><b>40164 / invalid ip</b>：Relay 服务器 IP 没加进公众号白名单。</li>
+        <li><b>40113 / unsupported file type</b>：封面只支持 JPG / PNG，不能使用 webp。</li>
+        <li><b>API Key 丢失</b>：目前无法找回，请重新注册一个账户。</li>
+        <li><b>忘记账户 ID</b>：点「设置」可看到已保存的账户 ID；也可以重新注册。</li>
+      </ul>
+    </div>
+    <div class="modal-actions"><button id="helpClose" class="primary">知道了</button></div>
   </div>
 </div>
 
@@ -285,6 +338,12 @@ export function renderConsole(): string {
   }
 
   $('settingsBtn').onclick = openModal;
+  $('helpBtn').onclick = function () {
+    $('helpMcp').textContent = location.origin + '/mcp';
+    $('helpModal').hidden = false;
+  };
+  $('helpClose').onclick = function () { $('helpModal').hidden = true; };
+
   $('cfgCancel').onclick = function () { $('modal').hidden = true; };
   $('cfgSave').onclick = function () {
     cfg = {
