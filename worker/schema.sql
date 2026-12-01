@@ -26,6 +26,12 @@ CREATE TABLE IF NOT EXISTS auth_codes (
   used INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS account_prefs (
+  account_id TEXT PRIMARY KEY,
+  prefs TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS refresh_tokens (
   token_hash TEXT PRIMARY KEY,
   account_id TEXT NOT NULL,

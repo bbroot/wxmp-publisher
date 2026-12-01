@@ -280,8 +280,15 @@ pm2 save && pm2 startup
    - 凭证用 AES-GCM 加密后存在 D1，不会返回给前端
    - 得到 **账户 ID + API Key**（API Key 只显示一次）
 3. 点「设置」填入账户 ID 和 API Key
-4. 在同一个「开发密钥」页面把 relay 服务器的公网 IP 加入 **API IP 白名单**
-5. 之后可以在网页上写文章发布，也可以把账户 ID + API Key 给 Agent 使用
+4. 在**首页**配置「发布默认参数」：默认作者、阅读原文链接、评论开关、原创提醒。这些值保存在服务端，Agent 调用 `publish_draft` 时会自动套用
+5. 在同一个「开发密钥」页面把 relay 服务器的公网 IP 加入 **API IP 白名单**
+6. 手动写文章请点右上角「**写文章**」进入独立页面（`/write`）；日常使用推荐直接把账户 ID + API Key 给 Agent
+
+### 微信 draft/add 实际支持的字段
+
+`title`（≤32 字）、`author`（≤16 字）、`digest`（≤120 字）、`content`（HTML，<2 万字符且 <1MB）、`content_source_url`（≤1KB）、`thumb_media_id`（永久素材封面）、`need_open_comment`（0/1）、`only_fans_can_comment`（0/1）、`article_type`（news/newspic）、`image_info`、`cover_info`、`product_info`。
+
+> **注意：官方接口没有「原创声明」字段。** 原创只能在公众号后台手动勾选。首页的「原创声明提醒」只会在写文章页提示你发布后去后台勾选，不会自动设置。
 
 ---
 
@@ -300,7 +307,7 @@ https://<你的worker域名>/mcp
 | 工具 | 说明 |
 |---|---|
 | `upload_cover` | 传 base64 图片，返回 media_id（使用永久素材接口） |
-| `publish_draft` | 传入标题、正文、封面 media_id，写入草稿箱 |
+| `publish_draft` | 传入标题、正文、封面 media_id，写入草稿箱；作者/原文链接/评论开关不传时使用首页配置的默认值 |
 | `validate_account` | 检查凭证和 IP 白名单 |
 | `list_drafts` | 查询草稿列表 |
 

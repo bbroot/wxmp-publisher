@@ -1,5 +1,5 @@
 import { decryptSecret, randomId, sha256Base64Url, verifyAccessToken } from './crypto';
-import { findAccountById, findAccountByApiKeyHash } from './store';
+import { findAccountById, findAccountByApiKeyHash, getPrefs } from './store';
 import { json, safeRelayUrl } from './http';
 import { bearer, type RelayAction, type RelayResponse } from '../../shared/src/index';
 import type { AccountRow, Env } from './types';
@@ -36,8 +36,9 @@ const TOOLS = [
         title: { type: 'string', description: '文章标题' },
         content: { type: 'string', description: '正文 HTML；纯文本会自动按段落排版' },
         coverMediaId: { type: 'string', description: '封面 media_id，由 upload_cover 获得' },
-        author: { type: 'string', description: '作者，选填' },
+        author: { type: 'string', description: '作者，选填；不传则使用账号默认作者' },
         digest: { type: 'string', description: '摘要，选填' },
+        contentSourceUrl: { type: 'string', description: '阅读原文链接，选填；不传则使用账号默认值' },
         needOpenComment: { type: 'boolean', description: '是否开启评论' },
         onlyFansCanComment: { type: 'boolean', description: '是否仅粉丝可评论' },
       },
@@ -137,6 +138,7 @@ async function callTool(
 ): Promise<Response> {
   const relay = (action: RelayAction, payload: Record<string, unknown>) =>
     callRelay(env, account, action, payload, relayUrl);
+  const prefs = await getPrefs(env.DB, account.id);
   if (name === 'upload_cover') {
     const dataBase64 = typeof args.dataBase64 === 'string' ? args.dataBase64 : '';
     if (!dataBase64) return rpcError(id, -32602, 'dataBase64 is required');
@@ -161,10 +163,18 @@ async function callTool(
           title,
           content: contentToHtml(content),
           coverMediaId,
-          author: typeof args.author === 'string' ? args.author : undefined,
+          author: typeof args.author === 'string' ? args.author : prefs.author,
           digest: typeof args.digest === 'string' ? args.digest : undefined,
-          needOpenComment: args.needOpenComment ? 1 : 0,
-          onlyFansCanComment: args.onlyFansCanComment ? 1 : 0,
+          contentSourceUrl:
+            typeof args.contentSourceUrl === 'string' ? args.contentSourceUrl : prefs.contentSourceUrl,
+          needOpenComment:
+            args.needOpenComment !== undefined ? (args.needOpenComment ? 1 : 0) : (prefs.needOpenComment ?? 0),
+          onlyFansCanComment:
+            args.onlyFansCanComment !== undefined
+              ? args.onlyFansCanComment
+                ? 1
+                : 0
+              : (prefs.onlyFansCanComment ?? 0),
         },
       ],
     });

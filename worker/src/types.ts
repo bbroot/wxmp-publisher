@@ -35,6 +35,14 @@ export interface AuthCodeRow {
   used: number;
 }
 
+export interface AccountPrefs {
+  author?: string;
+  contentSourceUrl?: string;
+  needOpenComment?: number;
+  onlyFansCanComment?: number;
+  originalReminder?: number;
+}
+
 export interface RefreshTokenRow {
   token_hash: string;
   account_id: string;

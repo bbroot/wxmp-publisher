@@ -1,4 +1,5 @@
 import type {
+  AccountPrefs,
   AccountRow,
   AuthCodeRow,
   OAuthClientRow,
@@ -38,6 +39,33 @@ export async function findAccountByApiKeyHash(
   return (
     (await db.prepare('SELECT * FROM accounts WHERE api_key_hash = ?').bind(hash).first<AccountRow>()) ?? null
   );
+}
+
+export async function getPrefs(db: D1Database, accountId: string): Promise<AccountPrefs> {
+  const row = await db
+    .prepare('SELECT prefs FROM account_prefs WHERE account_id = ?')
+    .bind(accountId)
+    .first<{ prefs: string }>();
+  if (!row) return {};
+  try {
+    return JSON.parse(row.prefs) as AccountPrefs;
+  } catch {
+    return {};
+  }
+}
+
+export async function savePrefs(
+  db: D1Database,
+  accountId: string,
+  prefs: AccountPrefs,
+): Promise<void> {
+  await db
+    .prepare(
+      'INSERT INTO account_prefs (account_id, prefs, updated_at) VALUES (?, ?, ?) ' +
+        'ON CONFLICT(account_id) DO UPDATE SET prefs = excluded.prefs, updated_at = excluded.updated_at',
+    )
+    .bind(accountId, JSON.stringify(prefs), Date.now())
+    .run();
 }
 
 export async function createOAuthClient(

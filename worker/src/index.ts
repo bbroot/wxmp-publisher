@@ -7,7 +7,8 @@ import {
 import { renderConsole } from './ui';
 import { CORS, json, safeRelayUrl } from './http';
 import { encryptSecret, randomId, sha256Base64Url } from './crypto';
-import { createAccount, findAccountByApiKeyHash } from './store';
+import { createAccount, findAccountByApiKeyHash, getPrefs, savePrefs } from './store';
+import type { AccountPrefs } from './types';
 import { authorizeGet, authorizePost, metadata, register, revoke, token } from './oauth';
 import { callRelay, handleMcp, resolveAccount } from './mcp';
 import type { Env } from './types';
@@ -67,6 +68,33 @@ async function accountInfoEndpoint(request: Request, env: Env): Promise<Response
   });
 }
 
+async function prefsEndpoint(request: Request, env: Env): Promise<Response> {
+  const account = await resolveAccount(request, env);
+  if (!account) {
+    return json({ ok: false, error: { code: 'UNAUTHORIZED', message: 'invalid api key' } }, 401);
+  }
+
+  if (request.method === 'GET') {
+    return json({ ok: true, data: await getPrefs(env.DB, account.id) });
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return json({ ok: false, error: { code: 'BAD_REQUEST', message: 'invalid JSON' } }, 400);
+  }
+  const prefs: AccountPrefs = {
+    author: text(body.author).slice(0, 16),
+    contentSourceUrl: text(body.contentSourceUrl).slice(0, 1000),
+    needOpenComment: body.needOpenComment ? 1 : 0,
+    onlyFansCanComment: body.onlyFansCanComment ? 1 : 0,
+    originalReminder: body.originalReminder ? 1 : 0,
+  };
+  await savePrefs(env.DB, account.id, prefs);
+  return json({ ok: true, data: prefs });
+}
+
 async function callEndpoint(request: Request, env: Env): Promise<Response> {
   const account = await resolveAccount(request, env);
   if (!account) {
@@ -124,8 +152,8 @@ export default {
       return json({ ok: true, data: { service: 'wxmp-publisher', version: '1.0.0' } });
     }
 
-    if (method === 'GET' && (path === '/' || path === '/console')) {
-      return new Response(renderConsole(), {
+    if (method === 'GET' && (path === '/' || path === '/console' || path === '/write')) {
+      return new Response(renderConsole(path === '/write' ? 'write' : 'home'), {
         headers: { 'Content-Type': 'text/html; charset=utf-8' },
       });
     }
@@ -144,6 +172,7 @@ export default {
 
     if (path === '/api/account' && method === 'POST') return createAccountEndpoint(request, env);
     if (path === '/api/account' && method === 'GET') return accountInfoEndpoint(request, env);
+    if (path === '/api/prefs' && (method === 'GET' || method === 'POST')) return prefsEndpoint(request, env);
     if (path === '/api/call' && method === 'POST') return callEndpoint(request, env);
 
     return json({ ok: false, error: { code: 'BAD_REQUEST', message: 'not found' } }, 404);
