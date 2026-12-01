@@ -1,0 +1,412 @@
+const STYLE = `
+:root {
+  --primary: #07c160;
+  --primary-dark: #06ad56;
+  --bg: #f5f7fa;
+  --card: #ffffff;
+  --text: #1f2329;
+  --muted: #8a9099;
+  --line: #e5e8ec;
+  --danger: #e54545;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  color: var(--text);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); font-size: 14px; line-height: 1.6; }
+.topbar {
+  height: 68px; background: var(--card); border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: space-between; padding: 0 28px;
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.mark {
+  width: 36px; height: 36px; border-radius: 9px; background: var(--primary);
+  color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 16px;
+}
+.brand h1 { margin: 0; font-size: 17px; font-weight: 600; }
+.brand p { margin: 0; font-size: 12px; color: var(--muted); }
+.layout { max-width: 1080px; margin: 28px auto; padding: 0 20px; display: grid; grid-template-columns: 1fr 300px; gap: 20px; align-items: start; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
+.card h2 { margin: 0 0 20px; font-size: 16px; font-weight: 600; }
+label { display: block; font-size: 13px; color: #4e535b; margin-bottom: 16px; }
+label > input:not([type=checkbox]), label > textarea {
+  display: block; width: 100%; margin-top: 7px; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--text);
+  font: inherit; font-size: 14px; outline: none; transition: border-color .15s, box-shadow .15s;
+}
+label > input:focus, label > textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(7,193,96,.12); }
+textarea { resize: vertical; min-height: 220px; line-height: 1.7; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.hint { color: var(--muted); font-size: 12px; margin: -8px 0 18px; }
+.cover {
+  margin-top: 7px; border: 1px dashed #cfd5dc; border-radius: 8px; padding: 18px;
+  display: flex; align-items: center; gap: 14px; cursor: pointer; background: #fbfcfd;
+}
+.cover:hover { border-color: var(--primary); }
+.upload {
+  margin: 0; padding: 7px 14px; border: 1px solid var(--primary); color: var(--primary);
+  border-radius: 6px; font-size: 13px; cursor: pointer;
+}
+.cover img { width: 76px; height: 52px; object-fit: cover; border-radius: 5px; }
+#coverName { color: var(--muted); font-size: 12px; }
+.options { display: flex; gap: 24px; margin: 4px 0 24px; }
+.switch { display: flex; align-items: center; gap: 8px; margin: 0; cursor: pointer; }
+.switch input { accent-color: var(--primary); width: 16px; height: 16px; }
+button { font: inherit; cursor: pointer; border-radius: 8px; padding: 10px 20px; border: 1px solid transparent; }
+.primary { background: var(--primary); color: #fff; font-size: 14px; font-weight: 500; }
+.primary:hover { background: var(--primary-dark); }
+.primary:disabled { opacity: .5; cursor: default; }
+.ghost { background: #fff; border-color: var(--line); color: #4e535b; }
+.ghost:hover { border-color: var(--primary); color: var(--primary); }
+.history { display: flex; flex-direction: column; gap: 10px; }
+.history .item { border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.history .item:last-child { border-bottom: 0; padding-bottom: 0; }
+.history .t { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history .m { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.toast {
+  position: fixed; left: 50%; bottom: 32px; transform: translate(-50%, 20px);
+  background: #1f2329; color: #fff; padding: 11px 20px; border-radius: 8px; font-size: 13px;
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 20; max-width: 80vw;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.err { background: var(--danger); }
+.modal { position: fixed; inset: 0; background: rgba(20,24,30,.45); display: grid; place-items: center; z-index: 10; }
+.modal[hidden] { display: none; }
+.modal-card { width: 420px; max-width: calc(100vw - 40px); }
+.warn { color: #b07d16; font-size: 12px; background: #fff8e6; padding: 10px 12px; border-radius: 6px; }
+.endpoint { background: #f5f7fa; border: 1px solid var(--line); border-radius: 6px; padding: 10px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px;
+  white-space: pre-wrap; word-break: break-all; margin: 0; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+@media (max-width: 820px) {
+  .layout { grid-template-columns: 1fr; margin-top: 16px; }
+  .topbar { padding: 0 16px; }
+  .grid2 { grid-template-columns: 1fr; gap: 0; }
+}
+`;
+
+export function renderConsole(): string {
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>公众号发布助手</title>
+<style>${STYLE}</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="mark">发</span>
+    <div><h1>公众号发布助手</h1><p>写好文章，一键送入草稿箱</p></div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <button id="accountBtn" class="ghost">注册账户</button>
+    <button id="settingsBtn" class="ghost">设置</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="card">
+    <h2>新建文章</h2>
+    <label>标题<input id="title" maxlength="64" placeholder="请输入文章标题" /></label>
+    <div class="grid2">
+      <label>作者<input id="author" placeholder="选填，默认不显示" /></label>
+      <label>摘要<input id="digest" placeholder="选填，留空则由正文生成" /></label>
+    </div>
+    <label>正文<textarea id="content" placeholder="在这里粘贴或输入文章正文，发布前会自动排版为网页格式"></textarea></label>
+    <p class="hint">普通文字会按段落排版；如果粘贴的是 HTML，会原样保留。</p>
+
+    <label>封面图
+      <div class="cover" id="coverBox">
+        <input type="file" id="cover" accept="image/png,image/jpeg" hidden />
+        <span class="upload">选择图片</span>
+        <img id="coverPreview" alt="封面预览" hidden />
+        <span id="coverName">支持 JPG / PNG，建议比例 2.35:1</span>
+      </div>
+    </label>
+
+    <div class="options">
+      <label class="switch"><input type="checkbox" id="openComment" /><span>开启评论</span></label>
+      <label class="switch"><input type="checkbox" id="onlyFans" /><span>仅粉丝可评论</span></label>
+    </div>
+
+    <button id="publish" class="primary">发布到草稿箱</button>
+  </section>
+
+  <aside>
+    <div class="card">
+      <h2>最近发布</h2>
+      <div class="history" id="history">暂无记录</div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>Agent 接入</h2>
+      <p class="hint" style="margin:0 0 6px">MCP 服务地址</p>
+      <pre class="endpoint" id="mcpUrl"></pre>
+      <p class="hint" style="margin:10px 0 0">Agent 可通过 OAuth 授权连接，也可直接用 API Key 接入。</p>
+    </div>
+  </aside>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="modal" hidden>
+  <div class="card modal-card">
+    <h2>连接设置</h2>
+    <label>账户 ID<input id="cfgAccount" placeholder="注册后获得" autocomplete="off" /></label>
+    <label>API Key<input id="cfgKey" type="password" placeholder="注册后获得" autocomplete="off" /></label>
+    <label>Relay 地址（选填）<input id="cfgRelay" placeholder="https://relay.你的域名.com" autocomplete="off" /></label>
+    <p class="warn">只保存在当前浏览器本地，请勿在公用电脑保存。留空则使用服务器默认 Relay。</p>
+    <div class="modal-actions">
+      <button id="cfgCancel" class="ghost">取消</button>
+      <button id="cfgSave" class="primary">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="regModal" hidden>
+  <div class="card modal-card">
+    <h2>注册公众号</h2>
+    <label>账户名称<input id="regName" placeholder="例如：我的公众号" /></label>
+    <label>公众号 AppID<input id="regAppid" placeholder="wx..." autocomplete="off" /></label>
+    <label>公众号 AppSecret<input id="regSecret" type="password" autocomplete="off" /></label>
+    <label>邀请码（如管理员要求）<input id="regCode" placeholder="选填" autocomplete="off" /></label>
+    <p class="warn">凭证加密保存在服务器，仅用于代替你调用微信接口。部署后请把服务器 IP 加入公众号白名单。</p>
+    <div class="modal-actions">
+      <button id="regCancel" class="ghost">取消</button>
+      <button id="regSave" class="primary">注册</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="resultModal" hidden>
+  <div class="card modal-card">
+    <h2>注册成功</h2>
+    <p class="warn">API Key 只显示这一次，请立即复制保存。</p>
+    <label>账户 ID<input id="resultAccount" readonly /></label>
+    <label>API Key<input id="resultKey" readonly /></label>
+    <div class="modal-actions">
+      <button id="resultCopy" class="ghost">复制</button>
+      <button id="resultDone" class="primary">完成</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = 'wxmp_publisher_cfg';
+  var HISTORY_KEY = 'wxmp_publisher_history';
+  var cfg = loadCfg();
+  var coverMediaId = '';
+
+  function loadCfg() {
+    try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; }
+    catch (e) { return {}; }
+  }
+  function saveCfg() {
+    localStorage.setItem(KEY, JSON.stringify(cfg));
+  }
+  function loadHistory() {
+    try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }
+    catch (e) { return []; }
+  }
+  function pushHistory(title, mediaId) {
+    var list = loadHistory();
+    list.unshift({ title: title, mediaId: mediaId, time: new Date().toLocaleString('zh-CN') });
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 8)));
+    renderHistory();
+  }
+  function renderHistory() {
+    var list = loadHistory();
+    var box = $('history');
+    if (!list.length) { box.textContent = '暂无记录'; return; }
+    box.innerHTML = '';
+    list.forEach(function (item) {
+      var div = document.createElement('div');
+      div.className = 'item';
+      var t = document.createElement('div');
+      t.className = 't';
+      t.textContent = item.title;
+      var m = document.createElement('div');
+      m.className = 'm';
+      m.textContent = item.time + '  ·  ' + item.mediaId;
+      div.appendChild(t); div.appendChild(m);
+      box.appendChild(div);
+    });
+  }
+
+  var toastTimer = null;
+  function toast(msg, isErr) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.className = 'toast show' + (isErr ? ' err' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.className = 'toast'; }, 3200);
+  }
+
+  function explainError(res) {
+    var code = res && res.error && res.error.wechatErrcode;
+    if (code === 40164) return '发布失败：服务器 IP 不在公众号白名单里，请先把服务器出口 IP 加到公众号后台的 IP 白名单。';
+    if (code === 40001) return '发布失败：微信凭证无效或已过期，请检查 AppID / AppSecret。';
+    if (code === 40113) return '发布失败：封面格式不支持，请换成 JPG 或 PNG。';
+    if (code === 40007) return '发布失败：封面已失效，请重新选择图片。';
+    if (res && res.error && res.error.message) return '发布失败：' + res.error.message;
+    return '发布失败，请稍后重试。';
+  }
+
+  function relay(action, payload) {
+    var headers = {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + (cfg.key || '')
+    };
+    if (cfg.relay) headers['X-Relay-URL'] = cfg.relay;
+    return fetch('/api/call', {
+      method: 'POST',
+      headers: headers,
+      body: JSON.stringify({ action: action, payload: payload || {} })
+    }).then(function (r) { return r.json(); });
+  }
+
+  function toHtml(text) {
+    if (text.indexOf('<') >= 0 && text.indexOf('>') >= 0) return text;
+    var esc = function (s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    };
+    return text.split(/\\n\\s*\\n/).map(function (para) {
+      return '<p>' + esc(para).replace(/\\n/g, '<br/>') + '</p>';
+    }).join('');
+  }
+
+  function openModal() {
+    $('cfgAccount').value = cfg.account || '';
+    $('cfgKey').value = cfg.key || '';
+    $('cfgRelay').value = cfg.relay || '';
+    $('modal').hidden = false;
+  }
+
+  $('settingsBtn').onclick = openModal;
+  $('cfgCancel').onclick = function () { $('modal').hidden = true; };
+  $('cfgSave').onclick = function () {
+    cfg = {
+      account: $('cfgAccount').value.trim(),
+      key: $('cfgKey').value.trim(),
+      relay: $('cfgRelay').value.trim()
+    };
+    saveCfg();
+    $('modal').hidden = true;
+    toast('设置已保存');
+  };
+
+  $('accountBtn').onclick = function () { $('regModal').hidden = false; };
+  $('regCancel').onclick = function () { $('regModal').hidden = true; };
+  $('regSave').onclick = function () {
+    var btn = $('regSave');
+    btn.disabled = true; btn.textContent = '注册中…';
+    fetch('/api/account', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: $('regName').value.trim(),
+        appId: $('regAppid').value.trim(),
+        appSecret: $('regSecret').value.trim(),
+        adminCode: $('regCode').value.trim()
+      })
+    }).then(function (r) { return r.json(); }).then(function (res) {
+      if (!res.ok) { toast(res.error && res.error.message ? res.error.message : '注册失败', true); return; }
+      var data = res.data;
+      cfg = { account: data.accountId, key: data.apiKey, relay: '' };
+      saveCfg();
+      $('resultAccount').value = data.accountId;
+      $('resultKey').value = data.apiKey;
+      $('regModal').hidden = true;
+      $('resultModal').hidden = false;
+      toast('注册成功');
+    }).catch(function () {
+      toast('网络异常，请重试', true);
+    }).then(function () {
+      btn.disabled = false; btn.textContent = '注册';
+    });
+  };
+  $('resultCopy').onclick = function () {
+    var text = '账户 ID: ' + $('resultAccount').value + '\\nAPI Key: ' + $('resultKey').value;
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast('已复制'); });
+    else toast('请手动复制', true);
+  };
+  $('resultDone').onclick = function () { $('resultModal').hidden = true; };
+
+  $('cover').onchange = function () {
+    var file = this.files && this.files[0];
+    if (!file) return;
+    if (file.type !== 'image/png' && file.type !== 'image/jpeg') {
+      toast('请选择 JPG 或 PNG 图片', true);
+      return;
+    }
+    $('coverName').textContent = '正在上传封面…';
+    var reader = new FileReader();
+    reader.onload = function () {
+      relay('weixin.uploadCover', {
+        filename: file.name,
+        contentType: file.type,
+        dataBase64: String(reader.result).split(',')[1]
+      }).then(function (res) {
+        if (!res.ok) { $('coverName').textContent = '封面上传失败'; toast(explainError(res), true); return; }
+        coverMediaId = res.data.mediaId;
+        $('coverPreview').src = URL.createObjectURL(file);
+        $('coverPreview').hidden = false;
+        $('coverName').textContent = file.name + '  ·  已就绪';
+        toast('封面上传成功');
+      }).catch(function () {
+        $('coverName').textContent = '封面上传失败';
+        toast('网络异常，请检查连接设置', true);
+      });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  $('publish').onclick = function () {
+    var title = $('title').value.trim();
+    var content = $('content').value.trim();
+    if (!title) { toast('请填写标题', true); return; }
+    if (!content) { toast('请填写正文', true); return; }
+    if (!coverMediaId) { toast('请先上传封面图', true); return; }
+
+    var btn = $('publish');
+    btn.disabled = true;
+    btn.textContent = '发布中…';
+    relay('weixin.draftAdd', {
+      articles: [{
+        title: title,
+        author: $('author').value.trim() || undefined,
+        digest: $('digest').value.trim() || undefined,
+        content: toHtml(content),
+        coverMediaId: coverMediaId,
+        needOpenComment: $('openComment').checked ? 1 : 0,
+        onlyFansCanComment: $('onlyFans').checked ? 1 : 0
+      }]
+    }).then(function (res) {
+      if (!res.ok) { toast(explainError(res), true); return; }
+      toast('已送入草稿箱，请到公众号后台查看');
+      pushHistory(title, res.data.media_id || res.data.mediaId || '');
+      $('title').value = '';
+      $('content').value = '';
+      $('author').value = '';
+      $('digest').value = '';
+      coverMediaId = '';
+      $('coverPreview').hidden = true;
+      $('coverName').textContent = '支持 JPG / PNG，建议比例 2.35:1';
+    }).catch(function () {
+      toast('网络异常，请检查连接设置', true);
+    }).then(function () {
+      btn.disabled = false;
+      btn.textContent = '发布到草稿箱';
+    });
+  };
+
+  renderHistory();
+  $('mcpUrl').textContent = location.origin + '/mcp';
+  if (!cfg.key) openModal();
+})();
+</script>
+</body>
+</html>`;
+}

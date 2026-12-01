@@ -1,0 +1,6 @@
+# 本地开发用，复制为 .dev.vars 后填写
+# 生成随机值：node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64url'))"
+TOKEN_SECRET=replace-with-random-32-byte-base64url
+ENC_KEY=replace-with-random-32-byte-base64url
+# 必须与 relay/.env 中的 RELAY_AUTH_TOKEN 一致
+RELAY_TOKEN=replace-with-relay-token

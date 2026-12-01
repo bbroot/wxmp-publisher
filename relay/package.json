@@ -1,0 +1,12 @@
+{
+  "name": "@wxmp/relay",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "RELAY_AUTH_TOKEN=dev-token WEIXIN_MOCK=1 tsx watch src/index.ts",
+    "start": "node --env-file=.env dist/relay/src/index.js",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}
