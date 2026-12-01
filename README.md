@@ -24,93 +24,189 @@ api.weixin.qq.com
 - `relay/`：极简微信 API 中继，部署在有固定公网 IP 的服务器上（宝塔 / 普通 Linux 均可）
 - `shared/`：两端共用的 API 契约
 
-## 一键部署 Worker
+---
+
+## 一、部署 Worker（三条路径，选一条即可）
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/bbroot/wxmp-publisher)
 
-按钮会把代码复制到一个新的 Cloudflare Worker。之后还需要完成下面 4 步配置（D1 和密钥无法由按钮自动创建）。
+> 仓库里的 `wrangler.toml` 已经把 D1 绑定注释掉，所以一键部署按钮可以直接成功。部署后再按下面任一路径补上数据库和密钥。
 
-### 1. 创建 D1 数据库
+### 路径 A：纯页面操作，完全不用命令行（最省心）
 
-在仓库根目录执行：
+适合不想碰终端的用户。全程在 Cloudflare 网页里点。
+
+**第 1 步：一键部署**
+
+点上面的 Deploy 按钮 → 登录 Cloudflare → 确认创建 Worker。完成后你会得到一个 `https://xxx.workers.dev` 地址。
+
+**第 2 步：创建 D1 数据库**
+
+Cloudflare Dashboard → **Workers 和 Pages** → **D1 SQL 数据库** → **创建数据库** → 名称填 `wxmp-publisher-db` → 创建。
+
+**第 3 步：建表**
+
+点进刚创建的数据库 → **查询（Query）/ 控制台** → 把下面 SQL 整段粘贴进去 → **执行**：
+
+```sql
+CREATE TABLE IF NOT EXISTS accounts (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  app_id TEXT NOT NULL,
+  app_secret_enc TEXT NOT NULL,
+  api_key_hash TEXT NOT NULL UNIQUE,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_accounts_api_key ON accounts(api_key_hash);
+
+CREATE TABLE IF NOT EXISTS oauth_clients (
+  client_id TEXT PRIMARY KEY,
+  client_name TEXT NOT NULL,
+  redirect_uris TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS auth_codes (
+  code_hash TEXT PRIMARY KEY,
+  client_id TEXT NOT NULL,
+  redirect_uri TEXT NOT NULL,
+  code_challenge TEXT NOT NULL,
+  account_id TEXT NOT NULL,
+  scope TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  used INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS refresh_tokens (
+  token_hash TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL,
+  client_id TEXT NOT NULL,
+  scope TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  revoked INTEGER NOT NULL DEFAULT 0
+);
+```
+
+**第 4 步：把数据库绑定到 Worker**
+
+进入你的 Worker → **设置 → 绑定 → 添加绑定** → 选 **D1 数据库** → 变量名填 `DB` → 选择 `wxmp-publisher-db` → 保存。
+
+**第 5 步：添加变量和密钥**
+
+Worker → **设置 → 变量** → 添加：
+
+| 类型 | 名称 | 值 |
+|---|---|---|
+| 变量 | `RELAY_URL` | `https://relay.你的域名.com/relay` |
+| 密钥 | `TOKEN_SECRET` | 一段随机字符串（32 字节 base64url） |
+| 密钥 | `ENC_KEY` | 另一段随机字符串（32 字节 base64url） |
+| 密钥 | `RELAY_TOKEN` | 与 relay 服务器 `.env` 里的值**完全一致** |
+| 密钥（可选） | `ADMIN_CODE` | 邀请码，设置后注册账户必须填写 |
+
+生成随机字符串可以用这个在线方法：打开任意在线随机字符串生成器，生成 32 字节并选 base64url；或者让 Agent 帮你生成。
+
+**第 6 步：完成**
+
+改完变量后 Cloudflare 会自动创建新版本。打开你的 Worker 地址，能看到网页控制台就成功了。
+
+---
+
+### 路径 B：让 Agent 帮你装（推荐给小白）
+
+你只需要提供一个 Cloudflare API Token，Agent 就能完成建库、建表、生成密钥、部署。
+
+**第 1 步：创建 API Token**
+
+打开 <https://dash.cloudflare.com> → 右上角头像 → **My Profile → API Tokens → Create Token → Create Custom Token**，权限建议：
+
+- Account 权限：`Workers Scripts: Edit`、`D1: Edit`
+- 如要绑定自定义域名，再加 `Workers Routes: Edit`、`Zone DNS: Edit`
+- Account Resources 选你的账户，TTL 随意
+
+创建后复制 **Token**，并在 Dashboard 首页右下角复制 **Account ID**。
+
+**第 2 步：把下面这段话发给你的 Agent**（把尖括号内容换成你自己的）
+
+```text
+我要部署 https://github.com/bbroot/wxmp-publisher 到 Cloudflare。
+Account ID：<你的 Account ID>
+API Token：<你的 API Token>
+Relay 地址：<https://relay.你的域名.com/relay>（如果还没有就写 TODO）
+
+请按下面步骤操作，完成后把结果告诉我：
+1. 克隆仓库，进入 worker 目录
+2. 用环境变量 CLOUDFLARE_API_TOKEN 和 CLOUDFLARE_ACCOUNT_ID 运行 npx wrangler
+3. 执行 npx wrangler d1 create wxmp-publisher-db，把返回的 database_id 填进 worker/wrangler.toml，取消 [[d1_databases]] 的注释
+4. 执行 npx wrangler d1 execute wxmp-publisher-db --file=./schema.sql --remote 建表
+5. 生成三个独立的随机密钥（node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64url'))"），用 wrangler secret put 分别设置 TOKEN_SECRET、ENC_KEY、RELAY_TOKEN
+6. 把 wrangler.toml 里的 RELAY_URL 改成上面给的 Relay 地址
+7. 执行 npx wrangler deploy
+8. 告诉我部署后的 Worker 地址，以及 RELAY_TOKEN 的明文值（我要填到 relay 服务器的 .env 里）
+
+注意：不要把 API Token 或密钥写进任何文件，不要改动业务逻辑代码。
+```
+
+**第 3 步：你拿到的结果**
+
+Agent 会给你 **Worker 地址**和 **RELAY_TOKEN**。把 RELAY_TOKEN 填进 relay 服务器 `.env` 的 `RELAY_AUTH_TOKEN`，两端就通了。
+
+---
+
+### 路径 C：命令行手动部署
 
 ```bash
-cd worker
+git clone https://github.com/bbroot/wxmp-publisher.git
+cd wxmp-publisher/worker
+npm install
+
+# 用 wrangler 登录，或设置 CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID 环境变量
 npx wrangler d1 create wxmp-publisher-db
 ```
 
-把命令返回的 `database_id` 填进 `worker/wrangler.toml` 的 `database_id` 字段，然后建表：
+把返回的 `database_id` 填进 `worker/wrangler.toml`，取消 `[[d1_databases]]` 注释，然后：
 
 ```bash
 npx wrangler d1 execute wxmp-publisher-db --file=./schema.sql --remote
-```
 
-### 2. 设置三个密钥
+# 生成三个随机值，分别填到下面三条命令里
+npx wrangler secret put TOKEN_SECRET
+npx wrangler secret put ENC_KEY
+npx wrangler secret put RELAY_TOKEN    # 与 relay/.env 中的 RELAY_AUTH_TOKEN 一致
 
-```bash
-# 生成随机值（每个都生成一次）
-node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64url'))"
-
-npx wrangler secret put TOKEN_SECRET     # 上一步生成的随机值
-npx wrangler secret put ENC_KEY          # 再生成一个随机值，用于加密用户 AppSecret
-npx wrangler secret put RELAY_TOKEN      # 与后面 relay/.env 里的值必须完全一致
-```
-
-可选：设置 `ADMIN_CODE` 后，注册账户时必须填写该邀请码，避免任何人随意注册。
-
-### 3. 配置 Relay 地址
-
-修改 `worker/wrangler.toml` 中的 `RELAY_URL`，指向你自己的 relay：
-
-```toml
-[vars]
-RELAY_URL = "https://relay.你的域名.com/relay"
-```
-
-用户也可以在网页「设置」里填自己的 Relay 地址（请求头 `X-Relay-URL`），多台 relay 可以共存。
-
-### 4. 部署
-
-```bash
+# 修改 wrangler.toml 中的 RELAY_URL 为你的 relay 地址
 npx wrangler deploy
 ```
 
-部署完成后访问 `https://<worker名>.<账号>.workers.dev`，能看到网页控制台即成功。
+如需绑定自己的域名，取消 `wrangler.toml` 中 `routes` 的注释，改成你的域名后重新部署；域名需已托管在同一 Cloudflare 账号下。
 
-如需绑定自己的域名，取消 `wrangler.toml` 中 `routes` 的注释，改成你的域名后重新部署；该域名需已托管在同一 Cloudflare 账号下。
+用户也可以在网页「设置」里填自己的 Relay 地址（请求头 `X-Relay-URL`），多台 relay 可以共存。
 
-## 部署 Relay（固定 IP 服务器）
+---
+
+## 二、部署 Relay（宝塔 Node 项目，最方便）
 
 ### 1. 准备服务器
 
 - 一台有**固定公网 IP** 的服务器，系统 Ubuntu 22.04/24.04
 - 出网能访问 `api.weixin.qq.com`
 - 把服务器公网 IP 加入**微信开发者平台**「公众号 → 基础信息 → 开发密钥 → API IP 白名单」
-  - 注意：2025-12-01 起开发配置已从 `mp.weixin.qq.com` 迁移到 `developers.weixin.qq.com/platform`，旧后台的「设置与开发 → 开发接口管理」已停用
+  - 2025-12-01 起开发配置已从 `mp.weixin.qq.com` 迁移到 `developers.weixin.qq.com/platform`，旧后台的「设置与开发 → 开发接口管理」已停用
   - 在服务器上执行 `curl ifconfig.me` 可查看真实出口 IP
 
 ### 2. 配置域名
 
 添加一条 DNS 记录指向服务器 IP，例如 `relay.example.com`。建议先用灰云（仅 DNS），申请 SSL 证书后再决定是否开启代理。
 
-### 3. 打包代码
+### 3. 准备代码
 
-在本地项目根目录执行：
+Relay 只依赖 Node 内置模块，**服务器上不用 `npm install`**。在本地项目根目录：
 
 ```bash
 npm install
 npm run build -w @wxmp/relay
 ```
 
-然后把以下文件上传到服务器的 `/www/wwwroot/wx-relay`：
-
-```
-relay/package.json
-relay/.env.example  →  复制为 .env 并填写
-relay/dist/         →  整个目录
-```
-
-`.env` 内容：
+把 `relay/dist/` 整个目录，连同 `relay/package.json`、`relay/.env.example` 上传到服务器 `/www/wwwroot/wx-relay`，并把 `.env.example` 复制为 `.env`：
 
 ```ini
 RELAY_HOST=127.0.0.1
@@ -123,13 +219,13 @@ RELAY_MAX_BODY_BYTES=8388608
 
 > `RELAY_TOKEN` 是 Worker 调 relay 的共享密钥，必须两端一致；不要提交到任何公开仓库。
 
-### 4. 宝塔面板部署（推荐）
+### 4. 宝塔面板：用「Node 项目」部署（推荐）
 
 1. 软件商店安装 **Node.js 版本管理器**，安装 **Node 22 LTS**（必须 ≥ 20.6，因为用到了 `--env-file`）
 2. 网站 → 添加站点，域名填 `relay.example.com`，PHP 选「纯静态」
 3. 站点设置 → SSL → Let's Encrypt → 申请证书，开启强制 HTTPS
 4. 软件商店安装 **Node.js 项目** 插件（若「网站」菜单没有该入口）
-5. 网站 → Node项目 → 添加 Node 项目：
+5. 网站 → **Node项目 → 添加 Node 项目**：
 
 | 字段 | 值 |
 |---|---|
@@ -140,7 +236,7 @@ RELAY_MAX_BODY_BYTES=8388608
 | 项目端口 | `3000` |
 | 启动用户 | root |
 
-6. 点「启动」，查看日志应出现：
+6. 点「启动」，日志应出现：
 
 ```
 [relay] listening on http://127.0.0.1:3000 mock=false
@@ -148,20 +244,20 @@ RELAY_MAX_BODY_BYTES=8388608
 
 7. 站点 → 反向代理 → 添加：目标 URL `http://127.0.0.1:3000`，代理目录 `/`
 
-服务器本地验证：
+**验证**
 
 ```bash
+# 服务器本地
 curl http://127.0.0.1:3000/health
 # {"ok":true,"data":{"mock":false}}
-```
 
-公网验证：
-
-```bash
+# 公网
 curl https://relay.example.com/health
 ```
 
-### 5. 非宝塔部署
+如果启动失败，先看 Node 项目的日志；最常见原因是 Node 版本低于 20.6 或 `.env` 里 `RELAY_AUTH_TOKEN` 为空。
+
+### 5. 不用宝塔时（PM2）
 
 ```bash
 cd /www/wwwroot/wx-relay
@@ -171,7 +267,9 @@ pm2 save && pm2 startup
 # 用 Nginx/Caddy 反代 127.0.0.1:3000 并配置 HTTPS
 ```
 
-## 普通用户怎么用
+---
+
+## 三、普通用户怎么用
 
 1. 先在**微信开发者平台**获取凭证（旧公众号后台已不再提供）：
    - 打开 `https://developers.weixin.qq.com/platform/`，用公众号**管理员**微信扫码登录（普通运营者看不到业务）
@@ -185,7 +283,9 @@ pm2 save && pm2 startup
 4. 在同一个「开发密钥」页面把 relay 服务器的公网 IP 加入 **API IP 白名单**
 5. 之后可以在网页上写文章发布，也可以把账户 ID + API Key 给 Agent 使用
 
-## Agent 接入
+---
+
+## 四、Agent 接入
 
 ### MCP 端点
 
@@ -199,7 +299,7 @@ https://<你的worker域名>/mcp
 
 | 工具 | 说明 |
 |---|---|
-| `upload_cover` | 传 base64 图片，返回 media_id |
+| `upload_cover` | 传 base64 图片，返回 media_id（使用永久素材接口） |
 | `publish_draft` | 传入标题、正文、封面 media_id，写入草稿箱 |
 | `validate_account` | 检查凭证和 IP 白名单 |
 | `list_drafts` | 查询草稿列表 |
@@ -241,7 +341,9 @@ https://<你的worker域名>/mcp
 
 支持 OAuth 的客户端会自动跳转到 `/oauth/authorize`，在页面上输入账户 ID 和 API Key 完成授权。
 
-## 本地开发
+---
+
+## 五、本地开发
 
 ```bash
 npm install
@@ -263,7 +365,9 @@ npm run dev:relay
 npm run typecheck
 ```
 
-## 安全说明
+---
+
+## 六、安全说明
 
 - `RELAY_TOKEN` 只在 Worker 和 relay 之间使用，不要泄露
 - Worker 不会把用户 AppSecret 返回给前端；relay 采用凭证透传，不落库

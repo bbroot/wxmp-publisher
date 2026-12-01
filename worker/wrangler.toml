@@ -20,8 +20,11 @@ RELAY_URL = "https://relay.example.com/relay"
 # 可选：注册账户时需要提供的邀请码
 #   wrangler secret put ADMIN_CODE
 
-[[d1_databases]]
-binding = "DB"
-database_name = "wxmp-publisher-db"
-# 执行 `npx wrangler d1 create wxmp-publisher-db` 后，把返回的 database_id 填到这里
-database_id = "YOUR_D1_DATABASE_ID"
+# D1 绑定暂时注释掉，这样「一键部署」按钮可以直接成功。
+# 部署完成后，二选一：
+#   A. 纯页面操作：在 Cloudflare Dashboard 的 Worker → 设置 → 绑定 里添加 D1 绑定（变量名 DB）
+#   B. 命令行：先执行 `npx wrangler d1 create wxmp-publisher-db`，再取消下面注释并填入返回的 database_id
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "wxmp-publisher-db"
+# database_id = "YOUR_D1_DATABASE_ID"
