@@ -1,6 +1,7 @@
 import { decryptSecret, randomId, sha256Base64Url, verifyAccessToken } from './crypto';
 import { findAccountById, findAccountByApiKeyHash, getPrefs } from './store';
 import { json, safeRelayUrl } from './http';
+import { applyPrefsToPayload } from './prefs';
 import { bearer, type RelayAction, type RelayResponse } from '../../shared/src/index';
 import type { AccountRow, Env } from './types';
 
@@ -313,28 +314,38 @@ async function callTool(
     if (!title || !content || !coverMediaId) {
       return rpcError(id, -32602, 'title, content and coverMediaId are required');
     }
-    const res = await relay('weixin.draftAdd', {
-      articles: [
-        {
-          title,
-          content: contentToHtml(content),
-          coverMediaId,
-          author: typeof args.author === 'string' ? args.author : prefs.author,
-          digest: typeof args.digest === 'string' ? args.digest : undefined,
-          contentSourceUrl:
-            typeof args.contentSourceUrl === 'string' ? args.contentSourceUrl : prefs.contentSourceUrl,
-          needOpenComment:
-            args.needOpenComment !== undefined ? (args.needOpenComment ? 1 : 0) : (prefs.needOpenComment ?? 0),
-          onlyFansCanComment:
-            args.onlyFansCanComment !== undefined
-              ? args.onlyFansCanComment
-                ? 1
-                : 0
-              : (prefs.onlyFansCanComment ?? 0),
-        },
-      ],
-    });
-    return toolResult(id, res, !res.ok);
+    const payload = applyPrefsToPayload(
+      'weixin.draftAdd',
+      {
+        articles: [
+          {
+            title,
+            content: contentToHtml(content),
+            coverMediaId,
+            author: typeof args.author === 'string' ? args.author : undefined,
+            digest: typeof args.digest === 'string' ? args.digest : undefined,
+            contentSourceUrl: typeof args.contentSourceUrl === 'string' ? args.contentSourceUrl : undefined,
+            needOpenComment:
+              args.needOpenComment !== undefined ? (args.needOpenComment ? 1 : 0) : undefined,
+            onlyFansCanComment:
+              args.onlyFansCanComment !== undefined ? (args.onlyFansCanComment ? 1 : 0) : undefined,
+          },
+        ],
+      },
+      prefs,
+    );
+    const res = await relay('weixin.draftAdd', payload);
+    if (!res.ok) return toolResult(id, res, true);
+    return toolResult(
+      id,
+      prefs.originalReminder
+        ? {
+            ...res,
+            reminder: '草稿已创建，请提醒用户到公众号后台勾选「声明原创」后再发表。',
+          }
+        : res,
+      false,
+    );
   }
 
   if (name === 'validate_account') {

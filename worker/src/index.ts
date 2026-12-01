@@ -21,6 +21,7 @@ import {
 import type { AccountPrefs } from './types';
 import { authorizeGet, authorizePost, metadata, register, revoke, token } from './oauth';
 import { callRelay, handleMcp, resolveAccount } from './mcp';
+import { applyPrefsToPayload } from './prefs';
 import type { Env } from './types';
 
 function text(value: unknown): string {
@@ -239,11 +240,12 @@ async function callEndpoint(request: Request, env: Env): Promise<Response> {
       ? (body.payload as Record<string, unknown>)
       : {};
 
+  const defaults = await getPrefs(env.DB, account.id);
   const result: RelayResponse = await callRelay(
     env,
     account,
     body.action,
-    payload,
+    applyPrefsToPayload(body.action, payload, defaults),
     safeRelayUrl(request.headers.get('x-relay-url')),
   );
   return json(result, result.ok ? 200 : 400);
