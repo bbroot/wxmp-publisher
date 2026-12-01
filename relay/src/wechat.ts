@@ -117,6 +117,43 @@ export async function callApi<T extends Record<string, unknown> = Record<string,
   return json as T;
 }
 
+/** 正文内图片必须走 uploadimg，返回可直接嵌进 HTML 的 mmbiz.qpic.cn 链接。 */
+export async function uploadInlineImage(
+  config: Config,
+  appId: string,
+  appSecret: string,
+  filename: string,
+  contentType: string,
+  bytes: Uint8Array,
+): Promise<UploadedMedia> {
+  if (config.mock) {
+    return { mediaId: '', url: `https://mock.local/${encodeURIComponent(filename)}` };
+  }
+
+  const token = await getAccessToken(config, appId, appSecret);
+  const boundary = `----wxmp${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`;
+  const safeName = filename.replace(/[\r\n"]/g, '_').slice(0, 120);
+  const safeType = contentType.replace(/[\r\n]/g, '');
+  const head = Buffer.from(
+    `--${boundary}\r\n` +
+      `Content-Disposition: form-data; name="media"; filename="${safeName}"\r\n` +
+      `Content-Type: ${safeType}\r\n\r\n`,
+    'utf8',
+  );
+  const tail = Buffer.from(`\r\n--${boundary}--\r\n`, 'utf8');
+  const body = Buffer.concat([head, Buffer.from(bytes), tail]);
+
+  const url = new URL('/cgi-bin/media/uploadimg', config.wechatBase);
+  url.searchParams.set('access_token', token);
+  const json = await fetchJson(url, {
+    method: 'POST',
+    headers: { 'Content-Type': `multipart/form-data; boundary=${boundary}` },
+    body,
+  });
+  assertWechatOk(json);
+  return { mediaId: '', url: String(json.url ?? '') };
+}
+
 export async function uploadMedia(
   config: Config,
   appId: string,

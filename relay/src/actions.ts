@@ -1,5 +1,5 @@
 import type { Config } from './config.js';
-import { callApi, getAccessToken, uploadMedia } from './wechat.js';
+import { callApi, getAccessToken, uploadInlineImage, uploadMedia } from './wechat.js';
 import type { DraftArticle, RelayRequest } from '../../shared/src/index.js';
 
 /** 参数校验失败：HTTP 层映射为 400。 */
@@ -85,16 +85,12 @@ export async function dispatch(config: Config, request: RelayRequest): Promise<u
         ? requireString(payload.contentType, 'payload.contentType')
         : 'image/png';
       const bytes = decodeBase64(payload.dataBase64);
-      // 封面必须是永久素材（material/add_material）；正文图片用临时素材即可。
-      return uploadMedia(
-        config,
-        appId,
-        appSecret,
-        filename,
-        contentType,
-        bytes,
-        action === 'weixin.uploadCover',
-      );
+      if (action === 'weixin.uploadCover') {
+        // 草稿封面必须是永久素材（material/add_material）
+        return uploadMedia(config, appId, appSecret, filename, contentType, bytes, true);
+      }
+      // 正文图片必须走 uploadimg，拿到可直接嵌进 HTML 的微信 CDN 链接
+      return uploadInlineImage(config, appId, appSecret, filename, contentType, bytes);
     }
 
     case 'weixin.draftAdd': {
