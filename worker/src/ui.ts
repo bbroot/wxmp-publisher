@@ -424,16 +424,90 @@ ${MODALS}
 }
 
 const ADMIN_STYLE = `
-.row { display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 12px 0; border-bottom: 1px solid var(--line); }
-.row:last-child { border-bottom: 0; }
-.row .info { min-width: 0; }
-.row .name { font-size: 14px; font-weight: 500; }
-.row .meta { font-size: 12px; color: var(--muted); word-break: break-all; }
-.row .acts { display: flex; gap: 8px; flex: none; }
-.row .acts button { padding: 6px 10px; font-size: 12px; }
+.admin-top { position: sticky; top: 0; z-index: 5; }
+.badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 5px 10px;
+  border-radius: 20px; background: rgba(7,193,96,.1); color: var(--primary-dark); }
+.badge i { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); }
+.badge.off { background: #f2f3f5; color: var(--muted); }
+.badge.off i { background: var(--muted); }
+.admin-shell { max-width: 1240px; margin: 24px auto; padding: 0 20px; display: grid;
+  grid-template-columns: 200px 1fr; gap: 20px; align-items: start; }
+.side-nav { background: #1f2329; border-radius: 12px; padding: 12px; color: #fff; position: sticky; top: 92px; }
+.nav-item { display: flex; align-items: center; gap: 10px; width: 100%; background: transparent;
+  border: 0; color: #aab0b8; text-align: left; padding: 11px 12px; border-radius: 8px; font-size: 13px; }
+.nav-item:hover { background: rgba(255,255,255,.06); color: #fff; }
+.nav-item.active { background: var(--primary); color: #fff; }
+.nav-item svg { width: 16px; height: 16px; flex: none; }
+.side-foot { margin-top: 18px; padding: 12px; border-top: 1px solid rgba(255,255,255,.1);
+  font-size: 11px; color: #6f7783; }
+.admin-content { min-width: 0; }
+.page-head { margin-bottom: 18px; }
+.page-head h2 { margin: 0; font-size: 20px; font-weight: 600; }
+.page-head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+.stat-label { font-size: 12px; color: var(--muted); }
+.stat-value { font-size: 28px; font-weight: 600; margin: 6px 0 2px; }
+.stat-note { font-size: 11px; color: var(--muted); }
+.stat.accent .stat-value { color: var(--primary); }
+.card h3 { margin: 0 0 16px; font-size: 15px; font-weight: 600; }
+.toolbar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.toolbar-row input { max-width: 300px; margin: 0; padding: 9px 12px; border: 1px solid var(--line);
+  border-radius: 8px; font: inherit; font-size: 13px; outline: none; }
+.toolbar-row input:focus { border-color: var(--primary); }
+.toolbar-row .count { margin-left: auto; font-size: 12px; color: var(--muted); }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px;
+  padding: 10px 12px; border-bottom: 1px solid var(--line); }
+td { padding: 13px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: #fafbfc; }
+.who { display: flex; align-items: center; gap: 10px; }
+.avatar { width: 32px; height: 32px; border-radius: 8px; background: rgba(7,193,96,.12);
+  color: var(--primary-dark); display: grid; place-items: center; font-weight: 600; font-size: 13px; flex: none; }
+.who .n { font-weight: 500; }
+.who .id { font-size: 11px; color: var(--muted); font-family: ui-monospace, monospace; }
+.mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; color: #4e535b; }
+.actions { display: flex; gap: 8px; justify-content: flex-end; }
+.actions button { padding: 6px 11px; font-size: 12px; white-space: nowrap; }
 .danger-btn { background: #fff; border-color: #f3c2c2; color: var(--danger); }
 .danger-btn:hover { border-color: var(--danger); }
+.empty { padding: 40px 12px; text-align: center; color: var(--muted); font-size: 13px; }
+.recent-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.recent-item:last-child { border-bottom: 0; }
+.recent-item .name { font-size: 13px; font-weight: 500; }
+.recent-item .time { margin-left: auto; font-size: 12px; color: var(--muted); }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  padding: 16px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 16px; }
+.setting-row b { font-size: 14px; font-weight: 500; }
+.setting-row p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.toggle { position: relative; width: 44px; height: 24px; flex: none; margin: 0; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.slider { position: absolute; inset: 0; background: #c9ced6; border-radius: 24px; transition: .2s; cursor: pointer; }
+.slider:before { content: ''; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px;
+  background: #fff; border-radius: 50%; transition: .2s; }
+.toggle input:checked + .slider { background: var(--primary); }
+.toggle input:checked + .slider:before { transform: translateX(20px); }
+.info-card { background: #f7f9fb; border: 1px solid var(--line); border-radius: 8px; padding: 14px;
+  font-size: 12px; color: #4e535b; }
+.login-card { max-width: 420px; margin: 60px auto; }
+@media (max-width: 900px) {
+  .admin-shell { grid-template-columns: 1fr; }
+  .side-nav { position: static; display: flex; gap: 6px; overflow-x: auto; }
+  .nav-item { width: auto; white-space: nowrap; }
+  .side-foot { display: none; }
+  .stats { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 600px) {
+  .admin-shell { padding: 0 12px; margin: 12px auto; }
+  .stats { grid-template-columns: 1fr; gap: 10px; }
+  .stat { padding: 14px; }
+  .stat-value { font-size: 24px; }
+  .toolbar-row input { max-width: none; flex: 1; }
+  .actions { flex-direction: column; }
+  .badge { display: none; }
+}
 `;
 
 export function renderAdmin(): string {
@@ -446,38 +520,107 @@ export function renderAdmin(): string {
 <style>${STYLE}${ADMIN_STYLE}</style>
 </head>
 <body>
-<header class="topbar">
+<header class="topbar admin-top">
   <div class="brand">
     <span class="mark">管</span>
-    <div><h1>管理后台</h1><p>公众号发布助手</p></div>
+    <div><h1>管理后台</h1><p>公众号发布助手 · 控制台</p></div>
   </div>
-  <div class="top-actions" style="display:flex;gap:8px">
-    <a href="/" class="ghost" style="text-decoration:none;display:inline-block;line-height:38px;padding:8px 20px">返回首页</a>
-    <button id="logout" class="ghost" hidden>退出</button>
+  <div class="top-actions">
+    <span class="badge" id="sysBadge"><i></i><span>系统正常</span></span>
+    <a href="/" class="ghost" style="text-decoration:none;display:inline-block;line-height:38px;padding:8px 20px">返回前台</a>
+    <button id="logout" class="ghost" hidden>退出登录</button>
   </div>
 </header>
 
-<main class="layout" style="max-width:820px">
-  <div>
-    <div class="card" id="loginCard">
+<main class="admin-shell">
+  <aside class="side-nav" id="sideNav" hidden>
+    <button class="nav-item active" data-view="overview">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      概览
+    </button>
+    <button class="nav-item" data-view="accounts">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>
+      账户管理
+    </button>
+    <button class="nav-item" data-view="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      系统设置
+    </button>
+    <div class="side-foot">公众号发布助手 · v1.0.0</div>
+  </aside>
+
+  <div class="admin-content">
+    <div class="card login-card" id="loginCard">
       <h2>管理员登录</h2>
-      <p class="hint">输入管理员口令（ADMIN_TOKEN）后进入后台。</p>
+      <p class="hint">输入管理员口令（Cloudflare 密钥 ADMIN_TOKEN）进入控制台。</p>
       <label>管理员口令<input id="adminToken" type="password" placeholder="ADMIN_TOKEN" autocomplete="off" /></label>
-      <button id="login" class="primary">进入后台</button>
+      <button id="login" class="primary wide">进入后台</button>
+      <p class="hint" style="margin:16px 0 0">口令只保存在当前浏览器会话中，不会写入服务器日志。</p>
     </div>
 
     <div id="mainPanel" hidden>
-      <div class="card" style="margin-bottom:16px">
-        <h2>注册设置</h2>
-        <label class="switch"><input type="checkbox" id="allowReg" /><span>允许新用户注册</span></label>
-        <p class="hint" style="margin:10px 0 0">关闭后只有已有账户能调用，新用户无法注册。</p>
-        <button id="saveSetting" class="primary">保存设置</button>
-      </div>
+      <section class="view" id="view-overview">
+        <div class="page-head"><h2>概览</h2><p>平台运行概况与最近注册的用户</p></div>
+        <div class="stats">
+          <div class="stat accent">
+            <div class="stat-label">账户总数</div>
+            <div class="stat-value" id="statAccounts">0</div>
+            <div class="stat-note">已注册的公众号数量</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">注册状态</div>
+            <div class="stat-value" id="statReg" style="font-size:20px;padding-top:8px">—</div>
+            <div class="stat-note" id="statRegNote">由后台开关控制</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">最近注册</div>
+            <div class="stat-value" id="statRecent" style="font-size:18px;padding-top:10px">—</div>
+            <div class="stat-note" id="statRecentNote">暂无账户</div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>最近注册的账户</h3>
+          <div id="recentList"><p class="empty">暂无数据</p></div>
+        </div>
+      </section>
 
-      <div class="card">
-        <h2>账户列表 <span id="accountCount" style="font-size:12px;color:var(--muted);font-weight:400"></span></h2>
-        <div id="accountList"><p class="hint">加载中…</p></div>
-      </div>
+      <section class="view" id="view-accounts" hidden>
+        <div class="page-head"><h2>账户管理</h2><p>查看账户、重置 API Key 或删除账户</p></div>
+        <div class="card">
+          <div class="toolbar-row">
+            <input id="search" placeholder="搜索名称 / AppID / 账户 ID" />
+            <span class="count" id="accountCount"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>账户</th><th>AppID</th><th>注册时间</th><th style="text-align:right">操作</th></tr></thead>
+              <tbody id="accountRows"></tbody>
+            </table>
+          </div>
+          <div class="empty" id="emptyState" hidden>没有匹配的账户</div>
+        </div>
+      </section>
+
+      <section class="view" id="view-settings" hidden>
+        <div class="page-head"><h2>系统设置</h2><p>控制注册权限与管理员口令</p></div>
+        <div class="card" style="margin-bottom:16px">
+          <h3>注册管理</h3>
+          <div class="setting-row">
+            <div>
+              <b>允许新用户注册</b>
+              <p>关闭后新用户无法注册，已有账户不受影响。与邀请码同时生效。</p>
+            </div>
+            <label class="toggle"><input type="checkbox" id="allowReg" /><span class="slider"></span></label>
+          </div>
+          <button id="saveSetting" class="primary">保存设置</button>
+        </div>
+        <div class="card">
+          <h3>管理员口令</h3>
+          <p class="hint" style="margin:0 0 12px">通过 Cloudflare 密钥管理，页面无法直接修改：</p>
+          <pre class="endpoint">wrangler secret put ADMIN_TOKEN</pre>
+          <p class="hint" style="margin:12px 0 0">修改后需要重新登录后台。</p>
+        </div>
+      </section>
     </div>
   </div>
 </main>
@@ -496,11 +639,25 @@ export function renderAdmin(): string {
   </div>
 </div>
 
+<div class="modal" id="confirmModal" hidden>
+  <div class="card modal-card">
+    <h2>确认删除</h2>
+    <p class="hint" id="confirmText"></p>
+    <p class="warn">此操作不可恢复，账户的默认参数、授权码和刷新令牌会一并删除。</p>
+    <div class="modal-actions">
+      <button id="confirmCancel" class="ghost">取消</button>
+      <button id="confirmOk" class="danger-btn">确认删除</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var TOKEN_KEY = 'wxmp_admin_token';
   var token = sessionStorage.getItem(TOKEN_KEY) || '';
+  var accounts = [];
+  var pendingDelete = '';
 
   var toastTimer = null;
   function toast(msg, isErr) {
@@ -520,61 +677,122 @@ export function renderAdmin(): string {
     return fetch(path, opts).then(function (r) { return r.json(); });
   }
 
+  function switchView(name) {
+    var items = document.querySelectorAll('.nav-item');
+    for (var i = 0; i < items.length; i++) items[i].classList.toggle('active', items[i].getAttribute('data-view') === name);
+    var views = document.querySelectorAll('.view');
+    for (var j = 0; j < views.length; j++) views[j].hidden = views[j].id !== 'view-' + name;
+  }
+  var navItems = document.querySelectorAll('.nav-item');
+  for (var n = 0; n < navItems.length; n++) {
+    navItems[n].onclick = function () { switchView(this.getAttribute('data-view')); };
+  }
+
   function showLogin() {
     $('loginCard').hidden = false;
     $('mainPanel').hidden = true;
+    $('sideNav').hidden = true;
     $('logout').hidden = true;
   }
   function showMain() {
     $('loginCard').hidden = true;
     $('mainPanel').hidden = false;
+    $('sideNav').hidden = false;
     $('logout').hidden = false;
   }
 
-  function loadSettings() {
-    return api('/api/admin/settings').then(function (res) {
-      if (!res.ok) throw new Error(res.error ? res.error.message : 'failed');
-      $('allowReg').checked = !!res.data.allowRegistration;
+  function fmtDate(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return iso;
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') +
+      ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function renderStats(settings) {
+    $('statAccounts').textContent = accounts.length;
+    $('statReg').textContent = settings.allowRegistration ? '开放中' : '已关闭';
+    $('statRegNote').textContent = settings.allowRegistration ? '新用户可以注册' : '仅已有账户可调用';
+    if (accounts.length) {
+      $('statRecent').textContent = accounts[0].name;
+      $('statRecentNote').textContent = fmtDate(accounts[0].createdAt);
+    } else {
+      $('statRecent').textContent = '—';
+      $('statRecentNote').textContent = '暂无账户';
+    }
+    var badge = $('sysBadge');
+    badge.className = 'badge' + (settings.allowRegistration ? '' : ' off');
+    badge.querySelector('span').textContent = settings.allowRegistration ? '注册开放' : '注册关闭';
+
+    var box = $('recentList');
+    box.innerHTML = '';
+    if (!accounts.length) { box.innerHTML = '<p class="empty">暂无账户</p>'; return; }
+    accounts.slice(0, 5).forEach(function (item) {
+      var row = document.createElement('div');
+      row.className = 'recent-item';
+      var av = document.createElement('span');
+      av.className = 'avatar'; av.textContent = item.name.charAt(0) || '?';
+      var name = document.createElement('span');
+      name.className = 'name'; name.textContent = item.name + '  ·  ' + item.appId;
+      var time = document.createElement('span');
+      time.className = 'time'; time.textContent = fmtDate(item.createdAt);
+      row.appendChild(av); row.appendChild(name); row.appendChild(time);
+      box.appendChild(row);
     });
   }
 
-  function loadAccounts() {
-    return api('/api/admin/accounts').then(function (res) {
-      if (!res.ok) throw new Error(res.error ? res.error.message : 'failed');
-      var list = res.data || [];
-      $('accountCount').textContent = '共 ' + list.length + ' 个';
-      var box = $('accountList');
-      if (!list.length) { box.innerHTML = '<p class="hint">暂无账户</p>'; return; }
-      box.innerHTML = '';
-      list.forEach(function (item) {
-        var row = document.createElement('div');
-        row.className = 'row';
-        var info = document.createElement('div');
-        info.className = 'info';
-        var name = document.createElement('div');
-        name.className = 'name';
-        name.textContent = item.name;
-        var meta = document.createElement('div');
-        meta.className = 'meta';
-        meta.textContent = item.appId + '  ·  ' + item.id + '  ·  ' + item.createdAt;
-        info.appendChild(name); info.appendChild(meta);
-        var acts = document.createElement('div');
-        acts.className = 'acts';
-        var rotate = document.createElement('button');
-        rotate.className = 'ghost'; rotate.textContent = '重置 Key';
-        rotate.onclick = function () { rotateKey(item.id); };
-        var del = document.createElement('button');
-        del.className = 'danger-btn'; del.textContent = '删除';
-        del.onclick = function () { removeAccount(item.id, item.name); };
-        acts.appendChild(rotate); acts.appendChild(del);
-        row.appendChild(info); row.appendChild(acts);
-        box.appendChild(row);
-      });
+  function renderTable() {
+    var keyword = ($('search').value || '').trim().toLowerCase();
+    var rows = accounts.filter(function (item) {
+      return !keyword || (item.name + ' ' + item.appId + ' ' + item.id).toLowerCase().indexOf(keyword) >= 0;
+    });
+    $('accountCount').textContent = '共 ' + rows.length + ' 个账户';
+    $('emptyState').hidden = rows.length > 0;
+    var tbody = $('accountRows');
+    tbody.innerHTML = '';
+    rows.forEach(function (item) {
+      var tr = document.createElement('tr');
+
+      var tdWho = document.createElement('td');
+      var who = document.createElement('div'); who.className = 'who';
+      var av = document.createElement('span'); av.className = 'avatar'; av.textContent = item.name.charAt(0) || '?';
+      var info = document.createElement('div');
+      var nm = document.createElement('div'); nm.className = 'n'; nm.textContent = item.name;
+      var id = document.createElement('div'); id.className = 'id'; id.textContent = item.id;
+      info.appendChild(nm); info.appendChild(id);
+      who.appendChild(av); who.appendChild(info); tdWho.appendChild(who);
+
+      var tdApp = document.createElement('td');
+      tdApp.className = 'mono'; tdApp.textContent = item.appId;
+
+      var tdTime = document.createElement('td');
+      tdTime.textContent = fmtDate(item.createdAt);
+
+      var tdAct = document.createElement('td');
+      var acts = document.createElement('div'); acts.className = 'actions';
+      var rotate = document.createElement('button'); rotate.className = 'ghost'; rotate.textContent = '重置 Key';
+      rotate.onclick = function () { rotateKey(item.id); };
+      var del = document.createElement('button'); del.className = 'danger-btn'; del.textContent = '删除';
+      del.onclick = function () { askDelete(item); };
+      acts.appendChild(rotate); acts.appendChild(del); tdAct.appendChild(acts);
+
+      tr.appendChild(tdWho); tr.appendChild(tdApp); tr.appendChild(tdTime); tr.appendChild(tdAct);
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderAll() {
+    return Promise.all([api('/api/admin/settings'), api('/api/admin/accounts')]).then(function (res) {
+      if (!res[0].ok || !res[1].ok) throw new Error(res[0].error ? res[0].error.message : '加载失败');
+      accounts = res[1].data || [];
+      $('allowReg').checked = !!res[0].data.allowRegistration;
+      renderStats(res[0].data);
+      renderTable();
+      showMain();
     });
   }
 
   function refresh() {
-    return Promise.all([loadSettings(), loadAccounts()]).then(showMain).catch(function (e) {
+    renderAll().catch(function (e) {
       if (e && e.message && e.message.indexOf('token') >= 0) sessionStorage.removeItem(TOKEN_KEY);
       showLogin();
       toast(e && e.message ? e.message : '加载失败', true);
@@ -590,13 +808,10 @@ export function renderAdmin(): string {
     }).catch(function () { toast('网络异常', true); });
   }
 
-  function removeAccount(id, name) {
-    if (!confirm('确定删除账户「' + name + '」？该账户的凭证和配置会一并删除，不可恢复。')) return;
-    api('/api/admin/accounts/delete', 'POST', { accountId: id }).then(function (res) {
-      if (!res.ok) { toast(res.error ? res.error.message : '删除失败', true); return; }
-      toast('账户已删除');
-      loadAccounts();
-    }).catch(function () { toast('网络异常', true); });
+  function askDelete(item) {
+    pendingDelete = item.id;
+    $('confirmText').textContent = '确定删除账户「' + item.name + '」（' + item.appId + '）？';
+    $('confirmModal').hidden = false;
   }
 
   $('login').onclick = function () {
@@ -607,14 +822,15 @@ export function renderAdmin(): string {
   };
   $('logout').onclick = function () {
     sessionStorage.removeItem(TOKEN_KEY);
-    token = '';
-    $('adminToken').value = '';
+    token = ''; $('adminToken').value = '';
     showLogin();
   };
+  $('search').oninput = renderTable;
   $('saveSetting').onclick = function () {
     api('/api/admin/settings', 'POST', { allowRegistration: $('allowReg').checked }).then(function (res) {
       if (!res.ok) { toast(res.error ? res.error.message : '保存失败', true); return; }
       toast('设置已保存');
+      refresh();
     }).catch(function () { toast('网络异常', true); });
   };
   $('copyKey').onclick = function () {
@@ -623,6 +839,17 @@ export function renderAdmin(): string {
     else toast('请手动复制', true);
   };
   $('closeKey').onclick = function () { $('keyModal').hidden = true; };
+  $('confirmCancel').onclick = function () { $('confirmModal').hidden = true; pendingDelete = ''; };
+  $('confirmOk').onclick = function () {
+    if (!pendingDelete) return;
+    var id = pendingDelete;
+    api('/api/admin/accounts/delete', 'POST', { accountId: id }).then(function (res) {
+      if (!res.ok) { toast(res.error ? res.error.message : '删除失败', true); return; }
+      $('confirmModal').hidden = true; pendingDelete = '';
+      toast('账户已删除');
+      renderAll();
+    }).catch(function () { toast('网络异常', true); });
+  };
 
   if (token) refresh(); else showLogin();
 })();
