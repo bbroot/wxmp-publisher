@@ -1,6 +1,35 @@
-# 公众号发布助手（Worker + Relay）
+<div align="center">
 
-一个面向 Agent 的微信公众号草稿发布平台。Agent 通过 MCP 工具写好文章并直接送入公众号草稿箱，普通用户只需要在网页上配置一次公众号凭证。
+# 公众号发布助手 · Worker + Relay
+
+**一个面向 Agent 的微信公众号草稿发布平台**
+
+<sub>Agent 通过 MCP 工具写好文章并直接送入公众号草稿箱，用户只需在网页上配置一次公众号凭证</sub>
+
+<br>
+
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white&style=for-the-badge)](https://www.typescriptlang.org/)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F6821F?logo=cloudflareworkers&logoColor=white&style=for-the-badge)](https://workers.cloudflare.com/)
+[![Cloudflare D1](https://img.shields.io/badge/Cloudflare-D1-F6821F?logo=cloudflare&logoColor=white&style=for-the-badge)](https://developers.cloudflare.com/d1/)
+[![Node.js](https://img.shields.io/badge/Node.js-20.6%2B-339933?logo=node.js&logoColor=white&style=for-the-badge)](https://nodejs.org/)
+[![MCP](https://img.shields.io/badge/MCP-Ready-6554C0?logo=modelcontextprotocol&logoColor=white&style=for-the-badge)](https://modelcontextprotocol.io/)
+[![OAuth 2.1](https://img.shields.io/badge/OAuth-2.1%20%2B%20PKCE-4078C0?logo=openid&logoColor=white&style=for-the-badge)](https://oauth.net/2.1/)
+[![WeChat](https://img.shields.io/badge/WeChat-Official%20Account-07C160?logo=wechat&logoColor=white&style=for-the-badge)](https://developers.weixin.qq.com/platform/)
+[![PM2](https://img.shields.io/badge/PM2-Relay-2B2B2B?logo=pm2&logoColor=white&style=for-the-badge)](https://pm2.keymetrics.io/)
+
+<br>
+
+[一键部署](#一部署-worker三条路径选一条即可) · [架构](#为什么需要两个服务) · [Agent 接入](#五agent-接入) · [本地开发](#六本地开发) · [单机版](https://github.com/bbroot/wxmp-publisher-server)
+
+<br>
+
+| 免费起步 | 全球边缘 | 凭证安全 | 双版本同构 |
+|:---:|:---:|:---:|:---:|
+| Workers 免费额度 + 自有 Relay | Cloudflare 边缘网络接入 | AppSecret 加密存 D1，不返回前端 | 工具 / 流程 / API 完全一致 |
+
+</div>
+
+---
 
 ## 为什么需要两个服务
 
