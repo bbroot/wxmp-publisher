@@ -57,11 +57,11 @@ button { font: inherit; cursor: pointer; border-radius: 8px; padding: 10px 20px;
 .primary:disabled { opacity: .5; cursor: default; }
 .ghost { background: #fff; border-color: var(--line); color: #4e535b; }
 .ghost:hover { border-color: var(--primary); color: var(--primary); }
-.history { display: flex; flex-direction: column; gap: 10px; }
-.history .item { border-bottom: 1px solid var(--line); padding-bottom: 10px; }
-.history .item:last-child { border-bottom: 0; padding-bottom: 0; }
-.history .t { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.history .m { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.copy-row { display: flex; gap: 8px; margin: 7px 0 16px; }
+.copy-row input { flex: 1; min-width: 0; margin: 0 !important; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; }
+.copy-btn { padding: 0 12px; background: #fff; border: 1px solid var(--line); border-radius: 8px;
+  color: #4e535b; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.copy-btn:hover { border-color: var(--primary); color: var(--primary); }
 .toast {
   position: fixed; left: 50%; bottom: 32px; transform: translate(-50%, 20px);
   background: #1f2329; color: #fff; padding: 11px 20px; border-radius: 8px; font-size: 13px;
@@ -145,14 +145,28 @@ export function renderConsole(): string {
 
   <aside>
     <div class="card">
-      <h2>最近发布</h2>
-      <div class="history" id="history">暂无记录</div>
-    </div>
-    <div class="card" style="margin-top:16px">
-      <h2>Agent 接入</h2>
-      <p class="hint" style="margin:0 0 6px">MCP 服务地址</p>
-      <pre class="endpoint" id="mcpUrl"></pre>
-      <p class="hint" style="margin:10px 0 0">Agent 可通过 OAuth 授权连接，也可直接用 API Key 接入。</p>
+      <h2>给 Agent 用</h2>
+      <p class="hint" style="margin:0 0 14px">复制这三项给 Agent 即可接入</p>
+
+      <label>MCP 地址</label>
+      <div class="copy-row">
+        <input id="agentUrl" readonly />
+        <button class="copy-btn" data-copy="agentUrl">复制</button>
+      </div>
+
+      <label>账户 ID</label>
+      <div class="copy-row">
+        <input id="agentAccount" readonly />
+        <button class="copy-btn" data-copy="agentAccount">复制</button>
+      </div>
+
+      <label>API Key</label>
+      <div class="copy-row">
+        <input id="agentKey" readonly />
+        <button class="copy-btn" data-copy="agentKey">复制</button>
+      </div>
+
+      <p class="hint" style="margin:16px 0 0">还没有账户？点右上角「注册账户」。Agent 也支持 OAuth 授权连接。</p>
     </div>
   </aside>
 </main>
@@ -259,7 +273,6 @@ export function renderConsole(): string {
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var KEY = 'wxmp_publisher_cfg';
-  var HISTORY_KEY = 'wxmp_publisher_history';
   var cfg = loadCfg();
   var coverMediaId = '';
 
@@ -270,33 +283,25 @@ export function renderConsole(): string {
   function saveCfg() {
     localStorage.setItem(KEY, JSON.stringify(cfg));
   }
-  function loadHistory() {
-    try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }
-    catch (e) { return []; }
+  function syncAgentPanel() {
+    $('agentUrl').value = location.origin + '/mcp';
+    $('agentAccount').value = cfg.account || '';
+    $('agentKey').value = cfg.key || '';
   }
-  function pushHistory(title, mediaId) {
-    var list = loadHistory();
-    list.unshift({ title: title, mediaId: mediaId, time: new Date().toLocaleString('zh-CN') });
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 8)));
-    renderHistory();
-  }
-  function renderHistory() {
-    var list = loadHistory();
-    var box = $('history');
-    if (!list.length) { box.textContent = '暂无记录'; return; }
-    box.innerHTML = '';
-    list.forEach(function (item) {
-      var div = document.createElement('div');
-      div.className = 'item';
-      var t = document.createElement('div');
-      t.className = 't';
-      t.textContent = item.title;
-      var m = document.createElement('div');
-      m.className = 'm';
-      m.textContent = item.time + '  ·  ' + item.mediaId;
-      div.appendChild(t); div.appendChild(m);
-      box.appendChild(div);
-    });
+
+  var copyButtons = document.querySelectorAll('.copy-btn');
+  for (var i = 0; i < copyButtons.length; i++) {
+    copyButtons[i].onclick = function () {
+      var el = $(this.getAttribute('data-copy'));
+      if (!el || !el.value) { toast('请先注册账户并填写设置', true); return; }
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(el.value).then(function () { toast('已复制'); });
+      } else {
+        el.select();
+        document.execCommand('copy');
+        toast('已复制');
+      }
+    };
   }
 
   var toastTimer = null;
@@ -363,6 +368,7 @@ export function renderConsole(): string {
       relay: $('cfgRelay').value.trim()
     };
     saveCfg();
+    syncAgentPanel();
     $('modal').hidden = true;
     toast('设置已保存');
   };
@@ -386,6 +392,7 @@ export function renderConsole(): string {
       var data = res.data;
       cfg = { account: data.accountId, key: data.apiKey, relay: '' };
       saveCfg();
+      syncAgentPanel();
       $('resultAccount').value = data.accountId;
       $('resultKey').value = data.apiKey;
       $('regModal').hidden = true;
@@ -456,7 +463,6 @@ export function renderConsole(): string {
     }).then(function (res) {
       if (!res.ok) { toast(explainError(res), true); return; }
       toast('已送入草稿箱，请到公众号后台查看');
-      pushHistory(title, res.data.media_id || res.data.mediaId || '');
       $('title').value = '';
       $('content').value = '';
       $('author').value = '';
@@ -472,8 +478,7 @@ export function renderConsole(): string {
     });
   };
 
-  renderHistory();
-  $('mcpUrl').textContent = location.origin + '/mcp';
+  syncAgentPanel();
   if (!cfg.key) openModal();
 })();
 </script>
