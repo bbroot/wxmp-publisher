@@ -4,10 +4,20 @@ import {
   isRelayAction,
   type RelayResponse,
 } from '../../shared/src/index';
-import { renderConsole } from './ui';
+import { renderAdmin, renderConsole } from './ui';
 import { CORS, json, safeRelayUrl } from './http';
-import { encryptSecret, randomId, sha256Base64Url } from './crypto';
-import { createAccount, findAccountByApiKeyHash, getPrefs, savePrefs } from './store';
+import { constantEqual, encryptSecret, randomId, sha256Base64Url } from './crypto';
+import {
+  createAccount,
+  deleteAccount,
+  findAccountByApiKeyHash,
+  getPrefs,
+  getSetting,
+  listAccounts,
+  rotateApiKey,
+  savePrefs,
+  setSetting,
+} from './store';
 import type { AccountPrefs } from './types';
 import { authorizeGet, authorizePost, metadata, register, revoke, token } from './oauth';
 import { callRelay, handleMcp, resolveAccount } from './mcp';
@@ -23,6 +33,10 @@ async function createAccountEndpoint(request: Request, env: Env): Promise<Respon
     body = (await request.json()) as Record<string, unknown>;
   } catch {
     return json({ ok: false, error: { code: 'BAD_REQUEST', message: 'invalid JSON' } }, 400);
+  }
+
+  if ((await getSetting(env.DB, 'allow_registration', 'true')) !== 'true') {
+    return json({ ok: false, error: { code: 'FORBIDDEN', message: 'registration is closed' } }, 403);
   }
 
   if (env.ADMIN_CODE && text(body.adminCode) !== env.ADMIN_CODE) {
@@ -95,6 +109,93 @@ async function prefsEndpoint(request: Request, env: Env): Promise<Response> {
   return json({ ok: true, data: prefs });
 }
 
+function isAdmin(request: Request, env: Env): boolean {
+  if (!env.ADMIN_TOKEN) return false;
+  const header = request.headers.get('authorization') ?? '';
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  return match !== null && constantEqual(match[1], env.ADMIN_TOKEN);
+}
+
+async function adminEndpoint(request: Request, env: Env, action: string): Promise<Response> {
+  if (!env.ADMIN_TOKEN) {
+    return json(
+      { ok: false, error: { code: 'INTERNAL', message: 'ADMIN_TOKEN is not configured' } },
+      503,
+    );
+  }
+  if (!isAdmin(request, env)) {
+    return json({ ok: false, error: { code: 'UNAUTHORIZED', message: 'invalid admin token' } }, 401);
+  }
+
+  if (action === 'accounts' && request.method === 'GET') {
+    const accounts = await listAccounts(env.DB);
+    return json({
+      ok: true,
+      data: accounts.map((account) => ({
+        id: account.id,
+        name: account.name,
+        appId: account.app_id,
+        createdAt: new Date(account.created_at).toISOString(),
+      })),
+    });
+  }
+
+  if (action === 'rotate' && request.method === 'POST') {
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return json({ ok: false, error: { code: 'BAD_REQUEST', message: 'invalid JSON' } }, 400);
+    }
+    const accountId = text(body.accountId);
+    if (!accountId) {
+      return json({ ok: false, error: { code: 'BAD_REQUEST', message: 'accountId is required' } }, 400);
+    }
+    const apiKey = randomId(32);
+    const changed = await rotateApiKey(env.DB, accountId, await sha256Base64Url(apiKey));
+    if (!changed) {
+      return json({ ok: false, error: { code: 'NOT_FOUND', message: 'account not found' } }, 404);
+    }
+    return json({ ok: true, data: { accountId, apiKey } });
+  }
+
+  if (action === 'delete' && request.method === 'POST') {
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return json({ ok: false, error: { code: 'BAD_REQUEST', message: 'invalid JSON' } }, 400);
+    }
+    const accountId = text(body.accountId);
+    if (!accountId) {
+      return json({ ok: false, error: { code: 'BAD_REQUEST', message: 'accountId is required' } }, 400);
+    }
+    await deleteAccount(env.DB, accountId);
+    return json({ ok: true, data: { accountId } });
+  }
+
+  if (action === 'settings' && request.method === 'GET') {
+    return json({
+      ok: true,
+      data: { allowRegistration: (await getSetting(env.DB, 'allow_registration', 'true')) === 'true' },
+    });
+  }
+
+  if (action === 'settings' && request.method === 'POST') {
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return json({ ok: false, error: { code: 'BAD_REQUEST', message: 'invalid JSON' } }, 400);
+    }
+    const allow = body.allowRegistration === true || body.allowRegistration === 'true';
+    await setSetting(env.DB, 'allow_registration', allow ? 'true' : 'false');
+    return json({ ok: true, data: { allowRegistration: allow } });
+  }
+
+  return json({ ok: false, error: { code: 'BAD_REQUEST', message: 'not found' } }, 404);
+}
+
 async function callEndpoint(request: Request, env: Env): Promise<Response> {
   const account = await resolveAccount(request, env);
   if (!account) {
@@ -158,6 +259,12 @@ export default {
       });
     }
 
+    if (method === 'GET' && path === '/admin') {
+      return new Response(renderAdmin(), {
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      });
+    }
+
     if (method === 'GET' && path === '/.well-known/oauth-authorization-server') {
       return metadata(request);
     }
@@ -173,6 +280,11 @@ export default {
     if (path === '/api/account' && method === 'POST') return createAccountEndpoint(request, env);
     if (path === '/api/account' && method === 'GET') return accountInfoEndpoint(request, env);
     if (path === '/api/prefs' && (method === 'GET' || method === 'POST')) return prefsEndpoint(request, env);
+
+    if (path.startsWith('/api/admin/')) {
+      const parts = path.split('/').filter(Boolean);
+      return adminEndpoint(request, env, parts[3] ?? parts[2] ?? '');
+    }
     if (path === '/api/call' && method === 'POST') return callEndpoint(request, env);
 
     return json({ ok: false, error: { code: 'BAD_REQUEST', message: 'not found' } }, 404);

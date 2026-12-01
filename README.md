@@ -292,7 +292,27 @@ pm2 save && pm2 startup
 
 ---
 
-## 四、Agent 接入
+## 四、管理员后台
+
+访问 `https://<你的worker域名>/admin`，输入管理员口令（Cloudflare 密钥 `ADMIN_TOKEN`）进入。口令只在浏览器会话中保存，不写入代码或仓库。
+
+功能：
+
+- **注册开关**：一键关闭/开放新用户注册，比单一邀请码更适合管理
+- **账户列表**：账户 ID、名称、AppID、注册时间
+- **重置 API Key**：旧 Key 立即失效，新 Key 只显示一次，复制后交给用户
+- **删除账户**：同时清理该账户的默认参数、授权码和刷新令牌
+
+说明：
+
+- 管理员口令通过 `wrangler secret put ADMIN_TOKEN` 设置；未设置时后台不可用
+- 原有的 `ADMIN_CODE` 邀请码仍然生效，作为注册时的第二道校验
+- 注册开放状态与邀请码是「与」的关系：两者都通过才能注册
+- 后台只做账户管理，不展示用户的 AppSecret（凭证加密存储，不可解密查看）
+
+---
+
+## 五、Agent 接入
 
 ### MCP 端点
 
@@ -350,7 +370,7 @@ https://<你的worker域名>/mcp
 
 ---
 
-## 五、本地开发
+## 六、本地开发
 
 ```bash
 npm install
@@ -374,7 +394,7 @@ npm run typecheck
 
 ---
 
-## 六、安全说明
+## 七、安全说明
 
 - `RELAY_TOKEN` 只在 Worker 和 relay 之间使用，不要泄露
 - Worker 不会把用户 AppSecret 返回给前端；relay 采用凭证透传，不落库

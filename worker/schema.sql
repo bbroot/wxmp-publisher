@@ -26,6 +26,11 @@ CREATE TABLE IF NOT EXISTS auth_codes (
   used INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS app_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS account_prefs (
   account_id TEXT PRIMARY KEY,
   prefs TEXT NOT NULL,

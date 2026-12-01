@@ -5,6 +5,7 @@ export interface Env {
   RELAY_URL: string;
   RELAY_TOKEN: string;
   ADMIN_CODE?: string;
+  ADMIN_TOKEN?: string;
   BASE_URL?: string;
 }
 

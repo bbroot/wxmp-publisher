@@ -68,6 +68,43 @@ export async function savePrefs(
     .run();
 }
 
+export async function listAccounts(db: D1Database): Promise<AccountRow[]> {
+  const result = await db.prepare('SELECT * FROM accounts ORDER BY created_at DESC').all<AccountRow>();
+  return result.results ?? [];
+}
+
+export async function deleteAccount(db: D1Database, id: string): Promise<void> {
+  await db.batch([
+    db.prepare('DELETE FROM accounts WHERE id = ?').bind(id),
+    db.prepare('DELETE FROM account_prefs WHERE account_id = ?').bind(id),
+    db.prepare('DELETE FROM auth_codes WHERE account_id = ?').bind(id),
+    db.prepare('DELETE FROM refresh_tokens WHERE account_id = ?').bind(id),
+  ]);
+}
+
+export async function rotateApiKey(db: D1Database, id: string, hash: string): Promise<boolean> {
+  const result = await db
+    .prepare('UPDATE accounts SET api_key_hash = ? WHERE id = ?')
+    .bind(hash, id)
+    .run();
+  return ((result.meta as { changes?: number } | undefined)?.changes ?? 0) > 0;
+}
+
+export async function getSetting(db: D1Database, key: string, fallback: string): Promise<string> {
+  const row = await db.prepare('SELECT value FROM app_settings WHERE key = ?').bind(key).first<{ value: string }>();
+  return row?.value ?? fallback;
+}
+
+export async function setSetting(db: D1Database, key: string, value: string): Promise<void> {
+  await db
+    .prepare(
+      'INSERT INTO app_settings (key, value) VALUES (?, ?) ' +
+        'ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+    )
+    .bind(key, value)
+    .run();
+}
+
 export async function createOAuthClient(
   db: D1Database,
   client: Omit<OAuthClientRow, 'created_at'>,

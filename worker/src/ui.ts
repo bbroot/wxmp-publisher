@@ -422,3 +422,211 @@ ${MODALS}
 </body>
 </html>`;
 }
+
+const ADMIN_STYLE = `
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 0; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.row .info { min-width: 0; }
+.row .name { font-size: 14px; font-weight: 500; }
+.row .meta { font-size: 12px; color: var(--muted); word-break: break-all; }
+.row .acts { display: flex; gap: 8px; flex: none; }
+.row .acts button { padding: 6px 10px; font-size: 12px; }
+.danger-btn { background: #fff; border-color: #f3c2c2; color: var(--danger); }
+.danger-btn:hover { border-color: var(--danger); }
+`;
+
+export function renderAdmin(): string {
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>管理后台 · 公众号发布助手</title>
+<style>${STYLE}${ADMIN_STYLE}</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="mark">管</span>
+    <div><h1>管理后台</h1><p>公众号发布助手</p></div>
+  </div>
+  <div class="top-actions" style="display:flex;gap:8px">
+    <a href="/" class="ghost" style="text-decoration:none;display:inline-block;line-height:38px;padding:8px 20px">返回首页</a>
+    <button id="logout" class="ghost" hidden>退出</button>
+  </div>
+</header>
+
+<main class="layout" style="max-width:820px">
+  <div>
+    <div class="card" id="loginCard">
+      <h2>管理员登录</h2>
+      <p class="hint">输入管理员口令（ADMIN_TOKEN）后进入后台。</p>
+      <label>管理员口令<input id="adminToken" type="password" placeholder="ADMIN_TOKEN" autocomplete="off" /></label>
+      <button id="login" class="primary">进入后台</button>
+    </div>
+
+    <div id="mainPanel" hidden>
+      <div class="card" style="margin-bottom:16px">
+        <h2>注册设置</h2>
+        <label class="switch"><input type="checkbox" id="allowReg" /><span>允许新用户注册</span></label>
+        <p class="hint" style="margin:10px 0 0">关闭后只有已有账户能调用，新用户无法注册。</p>
+        <button id="saveSetting" class="primary">保存设置</button>
+      </div>
+
+      <div class="card">
+        <h2>账户列表 <span id="accountCount" style="font-size:12px;color:var(--muted);font-weight:400"></span></h2>
+        <div id="accountList"><p class="hint">加载中…</p></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="keyModal" hidden>
+  <div class="card modal-card" style="width:520px;max-width:calc(100vw - 40px)">
+    <h2>新的 API Key</h2>
+    <p class="warn">旧 Key 已立即失效。这个 Key 只显示一次，请立刻复制并交给用户。</p>
+    <textarea id="newKey" class="agent-prompt" readonly></textarea>
+    <div class="modal-actions">
+      <button id="copyKey" class="primary">复制</button>
+      <button id="closeKey" class="ghost">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var TOKEN_KEY = 'wxmp_admin_token';
+  var token = sessionStorage.getItem(TOKEN_KEY) || '';
+
+  var toastTimer = null;
+  function toast(msg, isErr) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.className = 'toast show' + (isErr ? ' err' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.className = 'toast'; }, 3200);
+  }
+
+  function api(path, method, body) {
+    var opts = {
+      method: method || 'GET',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }
+    };
+    if (body !== undefined) opts.body = JSON.stringify(body);
+    return fetch(path, opts).then(function (r) { return r.json(); });
+  }
+
+  function showLogin() {
+    $('loginCard').hidden = false;
+    $('mainPanel').hidden = true;
+    $('logout').hidden = true;
+  }
+  function showMain() {
+    $('loginCard').hidden = true;
+    $('mainPanel').hidden = false;
+    $('logout').hidden = false;
+  }
+
+  function loadSettings() {
+    return api('/api/admin/settings').then(function (res) {
+      if (!res.ok) throw new Error(res.error ? res.error.message : 'failed');
+      $('allowReg').checked = !!res.data.allowRegistration;
+    });
+  }
+
+  function loadAccounts() {
+    return api('/api/admin/accounts').then(function (res) {
+      if (!res.ok) throw new Error(res.error ? res.error.message : 'failed');
+      var list = res.data || [];
+      $('accountCount').textContent = '共 ' + list.length + ' 个';
+      var box = $('accountList');
+      if (!list.length) { box.innerHTML = '<p class="hint">暂无账户</p>'; return; }
+      box.innerHTML = '';
+      list.forEach(function (item) {
+        var row = document.createElement('div');
+        row.className = 'row';
+        var info = document.createElement('div');
+        info.className = 'info';
+        var name = document.createElement('div');
+        name.className = 'name';
+        name.textContent = item.name;
+        var meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.textContent = item.appId + '  ·  ' + item.id + '  ·  ' + item.createdAt;
+        info.appendChild(name); info.appendChild(meta);
+        var acts = document.createElement('div');
+        acts.className = 'acts';
+        var rotate = document.createElement('button');
+        rotate.className = 'ghost'; rotate.textContent = '重置 Key';
+        rotate.onclick = function () { rotateKey(item.id); };
+        var del = document.createElement('button');
+        del.className = 'danger-btn'; del.textContent = '删除';
+        del.onclick = function () { removeAccount(item.id, item.name); };
+        acts.appendChild(rotate); acts.appendChild(del);
+        row.appendChild(info); row.appendChild(acts);
+        box.appendChild(row);
+      });
+    });
+  }
+
+  function refresh() {
+    return Promise.all([loadSettings(), loadAccounts()]).then(showMain).catch(function (e) {
+      if (e && e.message && e.message.indexOf('token') >= 0) sessionStorage.removeItem(TOKEN_KEY);
+      showLogin();
+      toast(e && e.message ? e.message : '加载失败', true);
+    });
+  }
+
+  function rotateKey(id) {
+    if (!confirm('确定重置这个账户的 API Key？旧 Key 会立即失效。')) return;
+    api('/api/admin/accounts/rotate', 'POST', { accountId: id }).then(function (res) {
+      if (!res.ok) { toast(res.error ? res.error.message : '重置失败', true); return; }
+      $('newKey').value = res.data.apiKey;
+      $('keyModal').hidden = false;
+    }).catch(function () { toast('网络异常', true); });
+  }
+
+  function removeAccount(id, name) {
+    if (!confirm('确定删除账户「' + name + '」？该账户的凭证和配置会一并删除，不可恢复。')) return;
+    api('/api/admin/accounts/delete', 'POST', { accountId: id }).then(function (res) {
+      if (!res.ok) { toast(res.error ? res.error.message : '删除失败', true); return; }
+      toast('账户已删除');
+      loadAccounts();
+    }).catch(function () { toast('网络异常', true); });
+  }
+
+  $('login').onclick = function () {
+    token = $('adminToken').value.trim();
+    if (!token) { toast('请输入管理员口令', true); return; }
+    sessionStorage.setItem(TOKEN_KEY, token);
+    refresh();
+  };
+  $('logout').onclick = function () {
+    sessionStorage.removeItem(TOKEN_KEY);
+    token = '';
+    $('adminToken').value = '';
+    showLogin();
+  };
+  $('saveSetting').onclick = function () {
+    api('/api/admin/settings', 'POST', { allowRegistration: $('allowReg').checked }).then(function (res) {
+      if (!res.ok) { toast(res.error ? res.error.message : '保存失败', true); return; }
+      toast('设置已保存');
+    }).catch(function () { toast('网络异常', true); });
+  };
+  $('copyKey').onclick = function () {
+    var text = $('newKey').value;
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast('已复制'); });
+    else toast('请手动复制', true);
+  };
+  $('closeKey').onclick = function () { $('keyModal').hidden = true; };
+
+  if (token) refresh(); else showLogin();
+})();
+</script>
+</body>
+</html>`;
+}
