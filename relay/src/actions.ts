@@ -10,6 +10,113 @@ export class ActionError extends Error {
   }
 }
 
+interface SimpleAction {
+  path: string;
+  method?: 'GET' | 'POST';
+  fields: string[];
+  optional?: string[];
+  defaults?: Record<string, unknown>;
+}
+
+/**
+ * 微信官方接口与内部 action 的映射。
+ * 字段使用微信官方的蛇形命名；调用方必须传 fields 中的必填字段。
+ */
+const SIMPLE_ACTIONS: Record<string, SimpleAction> = {
+  'weixin.draftGet': { path: '/cgi-bin/draft/get', fields: ['media_id'] },
+  'weixin.draftDelete': { path: '/cgi-bin/draft/delete', fields: ['media_id'] },
+  'weixin.draftCount': { path: '/cgi-bin/draft/count', method: 'GET', fields: [] },
+  'weixin.publishSubmit': { path: '/cgi-bin/freepublish/submit', fields: ['media_id'] },
+  'weixin.publishGet': { path: '/cgi-bin/freepublish/get', fields: ['publish_id'] },
+  'weixin.publishBatchGet': {
+    path: '/cgi-bin/freepublish/batchget',
+    fields: ['offset', 'count'],
+    optional: ['no_content'],
+    defaults: { no_content: 1 },
+  },
+  'weixin.publishDelete': {
+    path: '/cgi-bin/freepublish/delete',
+    fields: ['article_id'],
+    optional: ['index'],
+    defaults: { index: 1 },
+  },
+  'weixin.publishGetArticle': { path: '/cgi-bin/freepublish/getarticle', fields: ['article_id'] },
+  'weixin.materialAddNews': { path: '/cgi-bin/material/add_news', fields: ['articles'] },
+  'weixin.materialUpdateNews': {
+    path: '/cgi-bin/material/update_news',
+    fields: ['media_id', 'index', 'articles'],
+  },
+  'weixin.materialGet': { path: '/cgi-bin/material/get_material', fields: ['media_id'] },
+  'weixin.materialBatchGet': {
+    path: '/cgi-bin/material/batchget_material',
+    fields: ['type', 'offset', 'count'],
+  },
+  'weixin.materialDelete': { path: '/cgi-bin/material/del_material', fields: ['media_id'] },
+  'weixin.materialCount': { path: '/cgi-bin/material/get_materialcount', method: 'GET', fields: [] },
+  'weixin.commentList': {
+    path: '/cgi-bin/comment/list',
+    fields: ['msg_data_id', 'begin', 'count', 'type'],
+    optional: ['index'],
+    defaults: { index: 0 },
+  },
+  'weixin.commentReplyAdd': {
+    path: '/cgi-bin/comment/reply/add',
+    fields: ['msg_data_id', 'user_comment_id', 'content'],
+    optional: ['index'],
+    defaults: { index: 0 },
+  },
+  'weixin.commentReplyDelete': {
+    path: '/cgi-bin/comment/reply/delete',
+    fields: ['msg_data_id', 'user_comment_id'],
+    optional: ['index'],
+    defaults: { index: 0 },
+  },
+  'weixin.commentDelete': {
+    path: '/cgi-bin/comment/delete',
+    fields: ['msg_data_id', 'user_comment_id'],
+    optional: ['index'],
+    defaults: { index: 0 },
+  },
+  'weixin.commentMarkelect': {
+    path: '/cgi-bin/comment/markelect',
+    fields: ['msg_data_id', 'user_comment_id'],
+    optional: ['index'],
+    defaults: { index: 0 },
+  },
+  'weixin.commentUnmarkelect': {
+    path: '/cgi-bin/comment/unmarkelect',
+    fields: ['msg_data_id', 'user_comment_id'],
+    optional: ['index'],
+    defaults: { index: 0 },
+  },
+  'weixin.commentOpen': {
+    path: '/cgi-bin/comment/open',
+    fields: ['msg_data_id'],
+    optional: ['index'],
+    defaults: { index: 0 },
+  },
+  'weixin.commentClose': {
+    path: '/cgi-bin/comment/close',
+    fields: ['msg_data_id'],
+    optional: ['index'],
+    defaults: { index: 0 },
+  },
+};
+
+function buildSimpleBody(spec: SimpleAction, payload: Record<string, unknown>): Record<string, unknown> {
+  const body: Record<string, unknown> = { ...(spec.defaults ?? {}) };
+  for (const field of spec.fields) {
+    if (payload[field] === undefined || payload[field] === null) {
+      throw new ActionError(`payload.${field} is required`);
+    }
+    body[field] = payload[field];
+  }
+  for (const field of spec.optional ?? []) {
+    if (payload[field] !== undefined && payload[field] !== null) body[field] = payload[field];
+  }
+  return body;
+}
+
 function requireString(value: unknown, field: string): string {
   if (typeof value !== 'string' || value.trim() === '') {
     throw new ActionError(`${field} is required`);
@@ -63,6 +170,18 @@ function parseArticles(value: unknown): DraftArticle[] {
 export async function dispatch(config: Config, request: RelayRequest): Promise<unknown> {
   const { action, account, payload = {} } = request;
   const { appId, appSecret } = account;
+
+  const simple = SIMPLE_ACTIONS[action];
+  if (simple) {
+    return callApi(
+      config,
+      appId,
+      appSecret,
+      simple.path,
+      buildSimpleBody(simple, payload),
+      simple.method ?? 'POST',
+    );
+  }
 
   switch (action) {
     case 'weixin.validateIp': {

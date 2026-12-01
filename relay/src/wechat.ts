@@ -97,7 +97,8 @@ export async function callApi<T extends Record<string, unknown> = Record<string,
   appId: string,
   appSecret: string,
   path: string,
-  body: Record<string, unknown>,
+  body: Record<string, unknown> = {},
+  method: 'GET' | 'POST' = 'POST',
 ): Promise<T> {
   if (config.mock) {
     void body;
@@ -109,9 +110,9 @@ export async function callApi<T extends Record<string, unknown> = Record<string,
   url.searchParams.set('access_token', token);
 
   const json = await fetchJson(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    method,
+    headers: method === 'POST' ? { 'Content-Type': 'application/json' } : undefined,
+    body: method === 'POST' ? JSON.stringify(body) : undefined,
   });
   assertWechatOk(json);
   return json as T;

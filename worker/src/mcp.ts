@@ -61,7 +61,156 @@ const TOOLS = [
       },
     },
   },
+  {
+    name: 'get_draft',
+    description: '根据 media_id 获取草稿详情。',
+    inputSchema: { type: 'object', properties: { media_id: { type: 'string', description: '草稿 media_id' } }, required: ['media_id'] },
+  },
+  {
+    name: 'update_draft',
+    description: '更新草稿中的一篇文章。articles 是文章对象（不是数组），index 从 0 开始。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        media_id: { type: 'string' },
+        index: { type: 'number', description: '要更新的文章位置，第一篇为 0' },
+        articles: { type: 'object', description: '文章对象，字段同 draft/add 的单篇文章' },
+      },
+      required: ['media_id', 'index', 'articles'],
+    },
+  },
+  {
+    name: 'delete_draft',
+    description: '删除指定草稿。此操作不可撤销，请确认 media_id 无误。',
+    inputSchema: { type: 'object', properties: { media_id: { type: 'string' } }, required: ['media_id'] },
+  },
+  {
+    name: 'count_drafts',
+    description: '获取草稿箱里草稿的总数。',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'submit_publish',
+    description: '提交草稿到发表流程，返回 publish_id。注意：提交成功不等于发表完成，必须用 get_publish_status 轮询。',
+    inputSchema: { type: 'object', properties: { media_id: { type: 'string', description: '草稿 media_id' } }, required: ['media_id'] },
+  },
+  {
+    name: 'get_publish_status',
+    description: '查询发表任务状态。publish_status：0 成功、1 发布中、2 原创失败、3 常规失败、4 审核不通过、5 用户删除、6 系统封禁。',
+    inputSchema: { type: 'object', properties: { publish_id: { type: 'string' } }, required: ['publish_id'] },
+  },
+  {
+    name: 'list_published',
+    description: '获取已发表的文章列表（不含草稿）。',
+    inputSchema: { type: 'object', properties: { offset: { type: 'number' }, count: { type: 'number' }, no_content: { type: 'number' } }, required: ['offset', 'count'] },
+  },
+  {
+    name: 'get_published_article',
+    description: '按 article_id 获取已发表文章详情。',
+    inputSchema: { type: 'object', properties: { article_id: { type: 'string' } }, required: ['article_id'] },
+  },
+  {
+    name: 'delete_published',
+    description: '删除已发表的文章。index 从 1 开始，不传默认删除第一篇；此操作不可撤销。',
+    inputSchema: { type: 'object', properties: { article_id: { type: 'string' }, index: { type: 'number' } }, required: ['article_id'] },
+  },
+  {
+    name: 'add_news_material',
+    description: '新增永久图文素材（老式图文，可用于群发，与草稿箱不互通）。',
+    inputSchema: { type: 'object', properties: { articles: { type: 'array', description: '文章数组' } }, required: ['articles'] },
+  },
+  {
+    name: 'update_news_material',
+    description: '修改永久图文素材。',
+    inputSchema: { type: 'object', properties: { media_id: { type: 'string' }, index: { type: 'number' }, articles: { type: 'array' } }, required: ['media_id', 'index', 'articles'] },
+  },
+  {
+    name: 'get_material',
+    description: '按 media_id 获取永久素材。图片类返回二进制流，可能无法以 JSON 形式展示。',
+    inputSchema: { type: 'object', properties: { media_id: { type: 'string' } }, required: ['media_id'] },
+  },
+  {
+    name: 'list_materials',
+    description: '获取永久素材列表。type 取值 image / voice / video / news。',
+    inputSchema: { type: 'object', properties: { type: { type: 'string' }, offset: { type: 'number' }, count: { type: 'number' } }, required: ['type', 'offset', 'count'] },
+  },
+  {
+    name: 'delete_material',
+    description: '删除永久素材。此操作不可撤销。',
+    inputSchema: { type: 'object', properties: { media_id: { type: 'string' } }, required: ['media_id'] },
+  },
+  {
+    name: 'material_count',
+    description: '获取永久素材各类型的数量。',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'list_comments',
+    description: '查看已群发文章的留言。仅企业主体已认证公众号可用，需要 msg_data_id。',
+    inputSchema: { type: 'object', properties: { msg_data_id: { type: 'number' }, index: { type: 'number' }, begin: { type: 'number' }, count: { type: 'number', description: '必须小于 50' }, type: { type: 'number', description: '0 全部 / 1 普通 / 2 精选' } }, required: ['msg_data_id', 'begin', 'count', 'type'] },
+  },
+  {
+    name: 'reply_comment',
+    description: '回复留言。',
+    inputSchema: { type: 'object', properties: { msg_data_id: { type: 'number' }, index: { type: 'number' }, user_comment_id: { type: 'number' }, content: { type: 'string' } }, required: ['msg_data_id', 'user_comment_id', 'content'] },
+  },
+  {
+    name: 'delete_comment_reply',
+    description: '删除留言的回复。',
+    inputSchema: { type: 'object', properties: { msg_data_id: { type: 'number' }, index: { type: 'number' }, user_comment_id: { type: 'number' } }, required: ['msg_data_id', 'user_comment_id'] },
+  },
+  {
+    name: 'delete_comment',
+    description: '删除留言。此操作不可撤销。',
+    inputSchema: { type: 'object', properties: { msg_data_id: { type: 'number' }, index: { type: 'number' }, user_comment_id: { type: 'number' } }, required: ['msg_data_id', 'user_comment_id'] },
+  },
+  {
+    name: 'mark_comment_elect',
+    description: '将留言标记为精选。',
+    inputSchema: { type: 'object', properties: { msg_data_id: { type: 'number' }, index: { type: 'number' }, user_comment_id: { type: 'number' } }, required: ['msg_data_id', 'user_comment_id'] },
+  },
+  {
+    name: 'unmark_comment_elect',
+    description: '取消留言精选。',
+    inputSchema: { type: 'object', properties: { msg_data_id: { type: 'number' }, index: { type: 'number' }, user_comment_id: { type: 'number' } }, required: ['msg_data_id', 'user_comment_id'] },
+  },
+  {
+    name: 'open_comments',
+    description: '打开已群发文章的评论。',
+    inputSchema: { type: 'object', properties: { msg_data_id: { type: 'number' }, index: { type: 'number' } }, required: ['msg_data_id'] },
+  },
+  {
+    name: 'close_comments',
+    description: '关闭已群发文章的评论。',
+    inputSchema: { type: 'object', properties: { msg_data_id: { type: 'number' }, index: { type: 'number' } }, required: ['msg_data_id'] },
+  },
 ];
+
+const SIMPLE_TOOL_ACTIONS: Record<string, RelayAction> = {
+  get_draft: 'weixin.draftGet',
+  update_draft: 'weixin.draftUpdate',
+  delete_draft: 'weixin.draftDelete',
+  count_drafts: 'weixin.draftCount',
+  submit_publish: 'weixin.publishSubmit',
+  get_publish_status: 'weixin.publishGet',
+  list_published: 'weixin.publishBatchGet',
+  get_published_article: 'weixin.publishGetArticle',
+  delete_published: 'weixin.publishDelete',
+  add_news_material: 'weixin.materialAddNews',
+  update_news_material: 'weixin.materialUpdateNews',
+  get_material: 'weixin.materialGet',
+  list_materials: 'weixin.materialBatchGet',
+  delete_material: 'weixin.materialDelete',
+  material_count: 'weixin.materialCount',
+  list_comments: 'weixin.commentList',
+  reply_comment: 'weixin.commentReplyAdd',
+  delete_comment_reply: 'weixin.commentReplyDelete',
+  delete_comment: 'weixin.commentDelete',
+  mark_comment_elect: 'weixin.commentMarkelect',
+  unmark_comment_elect: 'weixin.commentUnmarkelect',
+  open_comments: 'weixin.commentOpen',
+  close_comments: 'weixin.commentClose',
+};
 
 function rpcResult(id: number | string | undefined, result: unknown): Response {
   return json({ jsonrpc: '2.0', id: id ?? null, result });
@@ -139,6 +288,13 @@ async function callTool(
   const relay = (action: RelayAction, payload: Record<string, unknown>) =>
     callRelay(env, account, action, payload, relayUrl);
   const prefs = await getPrefs(env.DB, account.id);
+
+  const simpleAction = SIMPLE_TOOL_ACTIONS[name];
+  if (simpleAction) {
+    const res = await relay(simpleAction, args);
+    return toolResult(id, res, !res.ok);
+  }
+
   if (name === 'upload_cover') {
     const dataBase64 = typeof args.dataBase64 === 'string' ? args.dataBase64 : '';
     if (!dataBase64) return rpcError(id, -32602, 'dataBase64 is required');

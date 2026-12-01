@@ -325,12 +325,54 @@ https://<你的worker域名>/mcp
 
 可用工具：
 
+### 工具清单
+
+**内容创作**
 | 工具 | 说明 |
 |---|---|
-| `upload_cover` | 传 base64 图片，返回 media_id（使用永久素材接口） |
-| `publish_draft` | 传入标题、正文、封面 media_id，写入草稿箱；作者/原文链接/评论开关不传时使用首页配置的默认值 |
+| `upload_cover` | 上传封面图（永久素材），返回 media_id |
+| `publish_draft` | 新建草稿；作者/原文链接/评论开关不传时用首页默认值 |
 | `validate_account` | 检查凭证和 IP 白名单 |
-| `list_drafts` | 查询草稿列表 |
+
+**草稿箱管理**
+| 工具 | 说明 |
+|---|---|
+| `list_drafts` | 草稿列表（offset/count） |
+| `get_draft` | 按 media_id 获取草稿详情 |
+| `update_draft` | 更新草稿中的一篇文章（media_id + index + articles 对象） |
+| `delete_draft` | 删除草稿（**不可撤销**） |
+| `count_drafts` | 草稿总数 |
+
+**发表管理**
+| 工具 | 说明 |
+|---|---|
+| `submit_publish` | 提交草稿发表，返回 publish_id（异步，需轮询状态） |
+| `get_publish_status` | 查询发表状态：0 成功、1 发布中、2 原创失败、3 常规失败、4 审核不通过 |
+| `list_published` | 已发表文章列表 |
+| `get_published_article` | 按 article_id 获取已发表文章 |
+| `delete_published` | 删除已发表文章（**不可撤销**） |
+
+**永久素材**
+| 工具 | 说明 |
+|---|---|
+| `add_news_material` | 新增永久图文素材（老式图文，与草稿箱不互通） |
+| `update_news_material` | 修改永久图文素材 |
+| `get_material` | 按 media_id 获取素材（图片为二进制，可能无法以 JSON 展示） |
+| `list_materials` | 素材列表（type: image/voice/video/news） |
+| `delete_material` | 删除永久素材（**不可撤销**） |
+| `material_count` | 各类型素材数量 |
+
+**留言管理**（仅企业主体已认证公众号）
+| 工具 | 说明 |
+|---|---|
+| `list_comments` | 查看留言（需 msg_data_id，count < 50） |
+| `reply_comment` | 回复留言 |
+| `delete_comment_reply` | 删除回复 |
+| `delete_comment` | 删除留言（**不可撤销**） |
+| `mark_comment_elect` / `unmark_comment_elect` | 标记 / 取消精选 |
+| `open_comments` / `close_comments` | 打开 / 关闭评论 |
+
+> 所有字段使用微信官方的蛇形命名（如 `media_id`、`msg_data_id`、`user_comment_id`）。删除类操作不可撤销，Agent 应在确认后再调用。
 
 ### 鉴权方式
 
